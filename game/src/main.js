@@ -36,7 +36,10 @@ const game = {
   aimAngle: 0,
   spinIndex: 4,
   power: 0,
+  chargeStartX: 0,
   chargeStartY: 0,
+  pullX: 0,
+  pullY: 0,
   chargeDir: 1,
   chargeSource: null,
   sweeping: false,
@@ -302,6 +305,9 @@ function frame(now) {
     totals: game.totals,
     stonesLeft: [stonesLeft(0), stonesLeft(1)],
     turnTeam: game.turnTeam,
+    pull: game.mode === 'charging' && game.chargeSource === 'pointer'
+      ? { x: game.pullX, y: game.pullY, power: game.power, label: weightName(powerSpeed()) }
+      : null,
     power: game.mode === 'charging' ? game.power
       : game.mode === 'aim' ? Math.pow((4.8 - THROW.minSpeed) / (THROW.maxSpeed - THROW.minSpeed), 1 / 1.35) : 0,
     spin: spin(),
@@ -317,8 +323,20 @@ function frame(now) {
 const input = new Input(canvas, {
   onAim(px, py) {
     if (game.mode === 'charging' && game.chargeSource === 'pointer') {
-      // Pull back to add weight, ease forward to take it off again.
-      game.power = Math.max(0, Math.min(1, (py - game.chargeStartY) / 300));
+      // Slingshot, like Angry Birds: drag back away from the house.
+      // Drag distance is the weight; drag direction sets the aim —
+      // pull down-left to aim up-right and vice versa. Ease the drag
+      // back toward the start point to take weight off again.
+      const dx = px - game.chargeStartX;
+      const dy = py - game.chargeStartY;
+      game.pullX = dx;
+      game.pullY = dy;
+      game.power = Math.max(0, Math.min(1, Math.hypot(dx, dy) / 280));
+      if (Math.hypot(dx, dy) > 24) {
+        const max = (THROW.maxAimDeg * Math.PI) / 180;
+        const angle = Math.atan2(-dy, Math.max(30, -dx));
+        game.aimAngle = Math.max(-max, Math.min(max, angle));
+      }
       return;
     }
     if (game.mode !== 'aim') return;
@@ -332,7 +350,10 @@ const input = new Input(canvas, {
     if (game.mode === 'aim' && !isAiTurn()) {
       game.mode = 'charging';
       game.power = 0;
+      game.chargeStartX = px;
       game.chargeStartY = py;
+      game.pullX = 0;
+      game.pullY = 0;
       game.chargeDir = 1;
       game.chargeSource = source;
     }
