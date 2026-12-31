@@ -8,6 +8,8 @@ export class Input {
     this.hooks = hooks;
     this.pointer = { x: 640, y: 432, down: false };
     this.keys = new Set();
+    this.rubSpeed = 0;
+    this.lastMove = null;
 
     // The page must never scroll or rubber-band while playing on touch.
     document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });

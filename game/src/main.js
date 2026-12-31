@@ -247,6 +247,17 @@ function update(now) {
       : isAiTurn() ? 0.6
       : Math.max(0.35, Math.min(1, 0.35 + input.rubSpeed / 1400));
     input.rubSpeed *= Math.pow(0.02, dt); // rub speed decays when you stop
+    // Brush animation phase advances at the same cadence as the rubbing,
+    // so what you see is exactly how hard you are sweeping.
+    game.scrubPhase = (game.scrubPhase ?? 0) + dt * (3 + game.sweepIntensity * 13);
+    audio.setIntensity(game.sweepIntensity);
+    if (game.sweepIntensity > 0.82 && !game.hardSweepCheered) {
+      game.hardSweepCheered = true;
+      game.message = 'HARD! 🔥 Sweep it home!';
+      game.messageUntil = performance.now() + 1600;
+      audio.cheer();
+    }
+    if (game.sweepIntensity < 0.5) game.hardSweepCheered = false;
     game.stamina = Math.max(0, Math.min(1,
       game.stamina + (game.sweeping ? -dt * 0.22 * game.sweepIntensity : dt * 0.1)));
     if (game.sweeping && stone && now - (game.lastTrailAt ?? 0) > 70) {

@@ -12,6 +12,7 @@ export class RinkAudio {
     this.musicTimer = null;
     this.step = 0;
     this.nextNoteAt = 0;
+    this.intensity = 0;
   }
 
   ensure() {
@@ -122,19 +123,31 @@ export class RinkAudio {
       587, 0, 523, 494, 523, 0, 392, 0, 440, 0, 494, 0, 523, 0, 0, 0,
     ];
     const bass = [131, 196, 131, 196, 147, 220, 147, 220, 110, 165, 110, 165, 98, 147, 98, 147];
-    const stepDur = 0.21;
+    const stepDur = () => 0.21 / (1 + this.intensity * 0.45); // music pushes harder as you sweep
     this.nextNoteAt = this.ctx.currentTime + 0.1;
     const tick = () => {
       while (this.nextNoteAt < this.ctx.currentTime + 0.35) {
         const i = this.step % lead.length;
-        if (lead[i]) this.note(lead[i], this.nextNoteAt, stepDur * 0.92, 'square', 0.045);
-        if (i % 4 === 0) this.note(bass[(i / 4) % bass.length], this.nextNoteAt, stepDur * 3.6, 'triangle', 0.09);
-        this.nextNoteAt += stepDur;
+        if (lead[i]) this.note(lead[i], this.nextNoteAt, stepDur() * 0.92, 'square', 0.045 + this.intensity * 0.03);
+        if (i % 4 === 0) this.note(bass[(i / 4) % bass.length], this.nextNoteAt, stepDur() * 3.6, 'triangle', 0.09);
+        this.nextNoteAt += stepDur();
         this.step++;
       }
     };
     tick();
     this.musicTimer = setInterval(tick, 120);
+  }
+
+  setIntensity(v) {
+    this.intensity = Math.max(0, Math.min(1, v || 0));
+  }
+
+  cheer() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    [659, 784, 988, 1319].forEach((freq, i) => {
+      this.note(freq, t + i * 0.07, 0.22, 'square', 0.06);
+    });
   }
 
   note(freq, at, dur, type, vol) {
