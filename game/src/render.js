@@ -238,7 +238,7 @@ function drawSweepers(g, stone, time) {
   const ux = stone.vx / speed, uy = stone.vy / speed;
   const px = -uy, py = ux;
   for (const side of [-1, 1]) {
-    const scrub = Math.sin(time / 140 + side * 2.1) * 0.26;
+    const scrub = Math.sin(time / 230 + side * 2.1) * 0.2;
     const bx = stone.x + ux * 0.85 + px * (side * 0.42 + scrub);
     const by = stone.y + uy * 0.85 + py * (side * 0.42 + scrub);
     const [hx, hy] = toScreen(bx, by);
@@ -326,7 +326,7 @@ function drawScoreboard(g, view) {
   g.fillText(`${t.end} ${end} / ${totalEnds}`, 48, 108);
   g.font = '800 16px system-ui, sans-serif';
   g.fillStyle = TEAMS[hammer].light;
-  g.fillText(`🔨 ${t.hammer}: ${lang === 'zh' ? TEAMS[hammer].zh : TEAMS[hammer].name}`, 150, 108);
+  g.fillText(`🔨 ${t.hammer}: ${TEAMS[hammer].name}`, 150, 108);
 
   // Per-end score grid, totals, hammer and stones remaining.
   const gridX = 472, colW = 40;
@@ -347,7 +347,7 @@ function drawScoreboard(g, view) {
     g.textAlign = 'left';
     g.font = '800 19px system-ui, sans-serif';
     g.fillStyle = '#f4faff';
-    g.fillText(lang === 'zh' ? team.zh : team.name, 378, y - 1);
+    g.fillText(team.name, 378, y - 1);
     g.textAlign = 'center';
     g.font = '800 20px system-ui, sans-serif';
     for (let e = 0; e < totalEnds; e++) {

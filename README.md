@@ -38,8 +38,8 @@ Node 22.18+ for `serve.ts` / `main.ts`; the game itself is plain ES modules.
 - **Sweep**: while your stone slides, hold to sweep. Sweeping cuts friction
   and straightens the line, carrying the stone metres farther — but your
   sweepers tire, so spend them where it matters.
-- **R** replays the last shot in slow motion, **M** mutes, **L** switches
-  English/中文, **Esc** returns to the menu. Touch works throughout.
+- **M** mutes, **Esc** returns to the menu (resuming never restarts the
+  match). Touch works throughout, including on-screen turn buttons.
 
 ## The match
 
@@ -92,9 +92,9 @@ what you see predicted is what physics does.
 | `game/src/render.js` | Pebbled ice, house, granite stones, brush trails, scoreboard |
 | `game/src/input.js` | Mouse, keyboard and touch |
 | `game/src/audio.js` | WebAudio rink sound: rumble, clack, brush, chime |
-| `game/src/i18n.js` | English / 中文 interface text |
+| `game/src/i18n.js` | Interface text |
 | `game/src/shots.js` | Staged scenes for the entry screenshots |
-| `game/src/main.js` | Match flow: turns, ends, replay |
+| `game/src/main.js` | Match flow: turns and ends |
 | `main.ts` | Hands the entry in (copies `game/` + `screenshots/`, writes the dossier) |
 | `vendor/makefun-game.ts` | make.fun kit library, unchanged |
 

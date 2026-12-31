@@ -59,7 +59,7 @@ const game = {
 const spin = () => THROW.spins[game.spinIndex];
 const stonesLeft = (team) => MATCH.stonesPerEnd - game.thrown[team];
 const isAiTurn = () => game.vsAi && game.turnTeam === 1;
-const teamName = (team) => (i18n.lang === 'zh' ? TEAMS[team].zh : TEAMS[team].name);
+const teamName = (team) => TEAMS[team].name;
 
 function setBanner(text, color, ms = 2200) {
   game.banner = { text, color };
@@ -242,7 +242,10 @@ function update(now) {
     );
     game.sweeping = Boolean(wantSweep && game.stamina > 0);
     game.stamina = Math.max(0, Math.min(1, game.stamina + (game.sweeping ? -dt * 0.22 : dt * 0.1)));
-    if (game.sweeping && stone) spawnBrushTrail(stone);
+    if (game.sweeping && stone && now - (game.lastTrailAt ?? 0) > 70) {
+      game.lastTrailAt = now;
+      spawnBrushTrail(stone);
+    }
     const events = stepPhysics(game.stones, dt, game.sweeping ? stone.id : null);
     for (const e of events) if (e.impact > 0.35) audio.clack(e.impact);
     const fastest = Math.max(0, ...game.stones.filter((s) => s.active).map(speedOf));
@@ -373,7 +376,6 @@ const input = new Input(canvas, {
     if (key === 'arrowleft') game.aimAngle -= 0.0016;
     if (key === 'arrowright') game.aimAngle += 0.0016;
     if (key === 'm') audio.toggleMute();
-    if (key === 'l') { i18n.toggle(); refreshLabels(); }
     if (key === 'escape') showMenu();
   },
 });
@@ -393,9 +395,6 @@ function refreshLabels() {
   $('level-label').textContent = t.difficulty;
   $('ends-label').textContent = t.ends;
   for (const lv of ['club', 'pro', 'champion']) $(`level-${lv}`).textContent = t[lv];
-  $('lang-label').textContent = t.language;
-  $('lang-en').classList.toggle('picked', i18n.lang === 'en');
-  $('lang-zh').classList.toggle('picked', i18n.lang === 'zh');
   $('spin-label').textContent = t.turn;
 }
 
@@ -452,8 +451,6 @@ function wireMenu() {
     if (game.mode === 'matchdone') { hideEndButton(); showMenu(); }
     else nextEnd();
   });
-  $('lang-en').addEventListener('click', () => { i18n.lang = 'en'; refreshLabels(); });
-  $('lang-zh').addEventListener('click', () => { i18n.lang = 'zh'; refreshLabels(); });
   $('mute-btn').addEventListener('click', () => { audio.ensure(); audio.toggleMute(); });
   $('menu-btn').addEventListener('click', showMenu);
   $('spin-left').addEventListener('click', () => {
