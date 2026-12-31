@@ -417,6 +417,7 @@ function refreshLabels() {
   $('ends-label').textContent = t.ends;
   for (const lv of ['club', 'pro', 'champion']) $(`level-${lv}`).textContent = t[lv];
   $('lang-btn').textContent = i18n.lang === 'en' ? '中文' : 'EN';
+  $('spin-label').textContent = t.turn;
 }
 
 function showMenu() {
@@ -457,6 +458,12 @@ function wireMenu() {
   $('mute-btn').addEventListener('click', () => { audio.ensure(); audio.toggleMute(); });
   $('menu-btn').addEventListener('click', showMenu);
   $('replay-btn').addEventListener('click', startReplay);
+  $('spin-left').addEventListener('click', () => {
+    game.spinIndex = Math.max(0, game.spinIndex - 1);
+  });
+  $('spin-right').addEventListener('click', () => {
+    game.spinIndex = Math.min(THROW.spins.length - 1, game.spinIndex + 1);
+  });
 }
 
 // ---- boot ----------------------------------------------------------------

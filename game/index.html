@@ -27,14 +27,15 @@
   }
   #stage { position: relative; width: min(100vw, calc(100dvh * 1.6)); aspect-ratio: 8 / 5; container-type: inline-size; }
   canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
-  .corner-btns { position: absolute; top: 15.5%; right: 1.2%; display: flex; gap: 0.6cqw; }
-  .corner-btns button, #end-btn {
+  /* Buttons sit above the scoreboard, big enough to tap on a phone. */
+  .corner-btns { position: absolute; top: -11cqw; right: 0; display: flex; gap: 1.2cqw; }
+  .corner-btns button, .spin-btns button, #end-btn {
     background: rgba(16, 34, 58, 0.92);
     color: #cfe6fb;
     border: 1.5px solid rgba(125, 180, 236, 0.55);
-    border-radius: 9px;
-    padding: 0.45cqw 1cqw;
-    font-size: 1.35cqw;
+    border-radius: 12px;
+    padding: 1.6cqw 3cqw;
+    font-size: 3.4cqw;
     font-weight: 700;
     cursor: pointer;
   }
@@ -50,6 +51,14 @@
     border-color: #ff8a70;
     color: #fff;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+  }
+  .spin-btns { position: absolute; bottom: -11cqw; right: 0; display: flex; gap: 1.2cqw; align-items: center; }
+  .spin-btns .spin-label { color: #9fc3e8; font-size: 3cqw; font-weight: 700; }
+  @media (orientation: landscape) {
+    .corner-btns { top: 1.2%; right: 1.2%; }
+    .corner-btns button, .spin-btns button { padding: 0.5cqw 1.1cqw; font-size: 1.5cqw; border-radius: 9px; }
+    .spin-btns { bottom: 16.5%; right: 1.2%; }
+    .spin-btns .spin-label { font-size: 1.4cqw; }
   }
   #menu {
     position: absolute; inset: 0;
@@ -102,6 +111,11 @@
     <button id="mute-btn" title="Sound on/off (M)">♪</button>
     <button id="lang-btn" title="Language (L)">中文</button>
     <button id="menu-btn" title="Menu (Esc)">☰</button>
+  </div>
+  <div class="spin-btns">
+    <span class="spin-label" id="spin-label">Turn</span>
+    <button id="spin-left" title="In-turn (Q)">↺</button>
+    <button id="spin-right" title="Out-turn (E)">↻</button>
   </div>
   <button id="end-btn">Next end</button>
   <div id="menu">
