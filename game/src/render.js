@@ -3,7 +3,7 @@
 // scoreboard in the sport's own spirit (ends across the top, hammer marked,
 // stones remaining as pips). Everything is drawn; there are no image files.
 
-import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=22';
+import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=23';
 
 export const VIEW = { w: 1280, h: 800, scale: 40, ox: 40, oy: 432 };
 
@@ -427,26 +427,6 @@ function drawPowerMeter(g, view) {
   g.font = '800 19px system-ui, sans-serif';
   g.fillStyle = '#ffd23e';
   g.fillText(spinLabel, 1040, y + 7);
-  // Rage meter while a stone slides: tap faster to fill it.
-  if (view.rage != null) {
-    const rx0 = 190, rx1 = 1010, ry = 700;
-    g.fillStyle = 'rgba(255,255,255,0.14)';
-    roundRect(g, rx0, ry - 7, rx1 - rx0, 14, 7);
-    g.fill();
-    if (view.rage > 0.01) {
-      const grad = g.createLinearGradient(rx0, 0, rx1, 0);
-      grad.addColorStop(0, '#3fae5a');
-      grad.addColorStop(0.55, '#ffd23e');
-      grad.addColorStop(1, '#e8452c');
-      g.fillStyle = grad;
-      roundRect(g, rx0, ry - 7, Math.max(14, view.rage * (rx1 - rx0)), 14, 7);
-      g.fill();
-    }
-    g.textAlign = 'left';
-    g.font = '800 15px system-ui, sans-serif';
-    g.fillStyle = '#ffb3a0';
-    g.fillText('TAP TO SWEEP', 48, ry + 5);
-  }
   // Message / hint line.
   g.textAlign = 'center';
   g.font = '700 19px system-ui, sans-serif';
