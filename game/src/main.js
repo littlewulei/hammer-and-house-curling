@@ -3,15 +3,15 @@
 // Physics lives in physics.js, rules in rules.js, the AI skip in ai.js and
 // all drawing in render.js; this file is the match conductor.
 
-import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js';
-import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js';
-import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js';
-import { planShot, aiShouldSweep } from './ai.js';
-import { drawScene, toWorld, VIEW } from './render.js';
-import { Input } from './input.js';
-import { RinkAudio } from './audio.js';
+import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js?v=18';
+import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js?v=18';
+import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js?v=18';
+import { planShot, aiShouldSweep } from './ai.js?v=18';
+import { drawScene, toWorld, VIEW } from './render.js?v=18';
+import { Input } from './input.js?v=18';
+import { RinkAudio } from './audio.js?v=18';
 import { I18n } from './i18n.js';
-import { stageShot } from './shots.js';
+import { stageShot } from './shots.js?v=18';
 
 const canvas = document.getElementById('rink');
 const ctx = canvas.getContext('2d');
@@ -237,27 +237,30 @@ function update(now) {
 
   if (game.mode === 'sliding') {
     const stone = game.delivered;
-    const wantSweep = stone && speedOf(stone) > 0.4 && (
-      isAiTurn() ? aiShouldSweep(stone, game.shotKind) : input.holding
-    );
+    // Tap to sweep, like building a rage meter: every tap adds heat,
+    // heat decays on its own, tap faster to sweep harder.
+    if (isAiTurn() && aiShouldSweep(stone, game.shotKind)) {
+      game.rage = Math.min(0.62, (game.rage ?? 0) + dt * 0.9);
+    }
+    game.rage = Math.max(0, (game.rage ?? 0) - dt * 0.5);
+    const wantSweep = stone && speedOf(stone) > 0.4 && game.rage > 0.04;
     game.sweeping = Boolean(wantSweep && game.stamina > 0);
-    // Rubbing faster sweeps harder: holding still is a gentle 35%,
-    // a fast back-and-forth rub reaches 100%. The AI sweeps at 60%.
-    game.sweepIntensity = !game.sweeping ? 0
-      : isAiTurn() ? 0.6
-      : Math.max(0.35, Math.min(1, 0.35 + input.rubSpeed / 1400));
-    input.rubSpeed *= Math.pow(0.02, dt); // rub speed decays when you stop
+    game.sweepIntensity = game.sweeping ? Math.min(1, game.rage) : 0;
     // Brush animation phase advances at the same cadence as the rubbing,
     // so what you see is exactly how hard you are sweeping.
     game.scrubPhase = (game.scrubPhase ?? 0) + dt * (3 + game.sweepIntensity * 13);
     audio.setIntensity(game.sweepIntensity);
-    if (game.sweepIntensity > 0.82 && !game.hardSweepCheered) {
-      game.hardSweepCheered = true;
-      game.message = 'HARD! 🔥 Sweep it home!';
-      game.messageUntil = performance.now() + 1600;
-      audio.cheer();
+    const stage = game.sweepIntensity > 0.82 ? 3 : game.sweepIntensity > 0.55 ? 2 : game.sweepIntensity > 0.3 ? 1 : 0;
+    if (stage > (game.sweepStage ?? 0)) {
+      game.sweepStage = stage;
+      if (stage === 2) { game.message = 'Sweep! Sweep!'; game.messageUntil = performance.now() + 1200; }
+      if (stage === 3) {
+        game.message = 'HARD! 🔥 Sweep it home!';
+        game.messageUntil = performance.now() + 1600;
+        audio.cheer();
+      }
     }
-    if (game.sweepIntensity < 0.5) game.hardSweepCheered = false;
+    if (stage === 0) game.sweepStage = 0;
     game.stamina = Math.max(0, Math.min(1,
       game.stamina + (game.sweeping ? -dt * 0.22 * game.sweepIntensity : dt * 0.1)));
     if (game.sweeping && stone && now - (game.lastTrailAt ?? 0) > 70) {
@@ -366,6 +369,10 @@ const input = new Input(canvas, {
   },
   onPress(px, py, source) {
     audio.ensure();
+    if (game.mode === 'sliding' && !isAiTurn()) {
+      game.rage = Math.min(1.15, (game.rage ?? 0) + 0.17);
+      return;
+    }
     if (game.mode === 'aim' && !isAiTurn()) {
       game.mode = 'charging';
       game.power = 0;
@@ -418,6 +425,7 @@ function refreshLabels() {
 
 function showMenu() {
   game.mode = 'menu';
+  audio.suspend();
   game.started = false;
   $('pause').style.display = 'none';
   $('start-btn').textContent = i18n.t.start;
@@ -435,6 +443,7 @@ function pauseGame() {
   if (!game.started || game.mode === 'menu' || game.mode === 'paused') return;
   game.modeBeforeMenu = game.mode;
   game.mode = 'paused';
+  audio.suspend();
   $('pause').style.display = 'flex';
   document.querySelector('.corner-btns').style.visibility = 'hidden';
   document.querySelector('.spin-btns').style.visibility = 'hidden';
@@ -442,6 +451,7 @@ function pauseGame() {
 
 function resumeGame() {
   if (game.mode !== 'paused') return;
+  audio.resume();
   $('pause').style.display = 'none';
   document.querySelector('.corner-btns').style.visibility = 'visible';
   document.querySelector('.spin-btns').style.visibility = 'visible';

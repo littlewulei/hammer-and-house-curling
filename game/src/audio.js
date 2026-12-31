@@ -158,6 +158,9 @@ export class RinkAudio {
     src.stop(at + dur + 0.02);
   }
 
+  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
+  resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+
   setIntensity(v) {
     this.intensity = Math.max(0, Math.min(1, v || 0));
   }

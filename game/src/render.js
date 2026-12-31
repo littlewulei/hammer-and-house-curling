@@ -3,7 +3,7 @@
 // scoreboard in the sport's own spirit (ends across the top, hammer marked,
 // stones remaining as pips). Everything is drawn; there are no image files.
 
-import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js';
+import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=18';
 
 export const VIEW = { w: 1280, h: 800, scale: 40, ox: 40, oy: 432 };
 
@@ -252,11 +252,19 @@ function drawSweepers(g, stone, phase, intensity = 0.6) {
     g.save();
     g.translate(hx, hy);
     g.rotate(Math.atan2(uy, ux));
-    g.fillStyle = '#1d6fb8';
+    g.fillStyle = intensity > 0.82 ? '#e8452c' : intensity > 0.55 ? '#f07f2e' : '#1d6fb8';
     roundRect(g, -7, -17, 14, 34, 5);
     g.fill();
-    g.fillStyle = '#ffd23e';
+    g.fillStyle = intensity > 0.55 ? '#fff3b0' : '#ffd23e';
     for (let i = -14; i <= 14; i += 4) g.fillRect(4, i, 5, 2.4);
+    if (intensity > 0.82) {
+      g.fillStyle = 'rgba(255,140,40,0.85)';
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.arc(10 + Math.random() * 16, -14 + i * 7 + (Math.random() - 0.5) * 5, 3.5 + Math.random() * 3.5, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
     g.restore();
   }
 }
@@ -419,6 +427,26 @@ function drawPowerMeter(g, view) {
   g.font = '800 19px system-ui, sans-serif';
   g.fillStyle = '#ffd23e';
   g.fillText(spinLabel, 1040, y + 7);
+  // Rage meter while a stone slides: tap faster to fill it.
+  if (view.rage != null) {
+    const rx0 = 190, rx1 = 1010, ry = 700;
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    roundRect(g, rx0, ry - 7, rx1 - rx0, 14, 7);
+    g.fill();
+    if (view.rage > 0.01) {
+      const grad = g.createLinearGradient(rx0, 0, rx1, 0);
+      grad.addColorStop(0, '#3fae5a');
+      grad.addColorStop(0.55, '#ffd23e');
+      grad.addColorStop(1, '#e8452c');
+      g.fillStyle = grad;
+      roundRect(g, rx0, ry - 7, Math.max(14, view.rage * (rx1 - rx0)), 14, 7);
+      g.fill();
+    }
+    g.textAlign = 'left';
+    g.font = '800 15px system-ui, sans-serif';
+    g.fillStyle = '#ffb3a0';
+    g.fillText('TAP TO SWEEP', 48, ry + 5);
+  }
   // Message / hint line.
   g.textAlign = 'center';
   g.font = '700 19px system-ui, sans-serif';

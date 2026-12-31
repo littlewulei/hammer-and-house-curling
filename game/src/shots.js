@@ -3,9 +3,9 @@
 // and scoreboard, frozen at the dramatic moment — the same code that draws
 // live play draws these, nothing is composited.
 
-import { SHEET } from './config.js';
-import { makeStone } from './physics.js';
-import { scoreHouse } from './rules.js';
+import { SHEET } from './config.js?v=18';
+import { makeStone } from './physics.js?v=18';
+import { scoreHouse } from './rules.js?v=18';
 
 function place(game, team, x, y, angle = 0.6) {
   const s = makeStone(team, x, y);
