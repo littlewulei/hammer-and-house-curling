@@ -34,7 +34,7 @@ const game = {
   shotKind: '',
   snapshotBefore: null,
   aimAngle: 0,
-  spinIndex: 4,
+  spinIndex: 2,
   power: 0,
   chargeStartX: 0,
   chargeStartY: 0,
@@ -47,6 +47,7 @@ const game = {
   brushTrail: [],
   banner: null,
   message: '',
+  messageUntil: 0,
   counting: [],
   replayFrames: [],
   replayAt: 0,
@@ -88,14 +89,17 @@ function beginTurn() {
   game.power = 0;
   game.stamina = 1;
   game.sweeping = false;
+  const keepResult = performance.now() < game.messageUntil;
   if (isAiTurn()) {
     game.mode = 'aiwait';
     game.aiTimer = performance.now() + 850;
-    game.message = i18n.t.aiStone;
+    if (!keepResult) game.message = i18n.t.aiStone;
   } else {
     game.mode = 'aim';
-    game.message = stonesLeft(game.turnTeam) === 1 && game.thrown[1 - game.turnTeam] === 8
-      ? i18n.t.lastStone : `${teamName(game.turnTeam)} — ${i18n.t.yourStone}`;
+    if (!keepResult) {
+      game.message = stonesLeft(game.turnTeam) === 1 && game.thrown[1 - game.turnTeam] === 8
+        ? i18n.t.lastStone : `${teamName(game.turnTeam)} — ${i18n.t.yourStone}`;
+    }
   }
 }
 
@@ -141,8 +145,13 @@ function settleShot() {
     game.message = i18n.t.foul;
   } else {
     const removed = removeOutOfPlay(game.stones, deliveredId);
-    if (removed.some((s) => s.id === deliveredId && s.x < SHEET.hogX)) {
-      game.message = i18n.t.hogged;
+    const mine = game.stones.find((s) => s.id === deliveredId);
+    if (mine && !mine.active) {
+      game.message = mine.x < SHEET.hogX ? i18n.t.hogged
+        : mine.x > SHEET.backX ? i18n.t.throughBack
+        : i18n.t.outSide;
+      game.messageUntil = performance.now() + 3500;
+      setBanner(game.message, '#ff8a70', 2200);
     }
   }
   game.delivered = null;
@@ -202,7 +211,7 @@ function aiDeliver() {
     hammer: game.hammer === 1,
     level: game.level,
   });
-  game.spinIndex = THROW.spins.indexOf(plan.spin) >= 0 ? THROW.spins.indexOf(plan.spin) : 4;
+  game.spinIndex = THROW.spins.indexOf(plan.spin) >= 0 ? THROW.spins.indexOf(plan.spin) : 2;
   deliver(plan.angle, plan.speed, plan.spin, plan.kind);
 }
 
@@ -331,12 +340,15 @@ const input = new Input(canvas, {
       const dy = py - game.chargeStartY;
       game.pullX = dx;
       game.pullY = dy;
-      game.power = Math.max(0, Math.min(1, Math.hypot(dx, dy) / 280));
-      if (Math.hypot(dx, dy) > 24) {
-        const max = (THROW.maxAimDeg * Math.PI) / 180;
-        const angle = Math.atan2(-dy, Math.max(30, -dx));
-        game.aimAngle = Math.max(-max, Math.min(max, angle));
+      if (dx >= -10) {
+        // Dragging forward (toward the house) never charges or launches.
+        game.power = 0;
+        return;
       }
+      game.power = Math.max(0, Math.min(1, (-dx + Math.abs(dy) * 0.35) / 280));
+      const max = (THROW.maxAimDeg * Math.PI) / 180;
+      const angle = Math.atan2(-dy, -dx) * 0.55;
+      game.aimAngle = Math.max(-max, Math.min(max, angle));
       return;
     }
     if (game.mode !== 'aim') return;

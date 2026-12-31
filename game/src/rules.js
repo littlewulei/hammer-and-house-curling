@@ -27,7 +27,7 @@ export function removeOutOfPlay(stones, deliveredId = null) {
   for (const s of stones) {
     if (!s.active) continue;
     const pastBack = s.x - SHEET.stoneR > SHEET.backX;
-    const offSide = Math.abs(s.y) + SHEET.stoneR >= SHEET.width / 2;
+    const offSide = Math.abs(s.y) >= SHEET.width / 2 - 0.15;
     const shortOfHog = s.id === deliveredId && !s.touched
       && s.x + SHEET.stoneR <= SHEET.hogX;
     if (pastBack || offSide || shortOfHog) {

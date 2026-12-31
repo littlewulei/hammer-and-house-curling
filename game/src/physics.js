@@ -61,7 +61,7 @@ export function stepPhysics(stones, dt, sweepingId = null) {
       // Boards: a stone fully past the back line or touching a side board
       // is out of play at once — it never sails off the sheet.
       if (s.x - SHEET.stoneR > SHEET.backX || s.x + SHEET.stoneR < 0
-        || Math.abs(s.y) + SHEET.stoneR >= SHEET.width / 2) {
+        || Math.abs(s.y) >= SHEET.width / 2 - 0.15) {
         s.active = false;
         s.vx = 0; s.vy = 0;
         events.push({ a: s, b: null, impact: 0, board: true });
@@ -74,7 +74,7 @@ export function stepPhysics(stones, dt, sweepingId = null) {
     for (const s of stones) {
       if (!s.active) continue;
       if (s.x - SHEET.stoneR > SHEET.backX || s.x + SHEET.stoneR < 0
-        || Math.abs(s.y) + SHEET.stoneR >= SHEET.width / 2) {
+        || Math.abs(s.y) >= SHEET.width / 2 - 0.15) {
         s.active = false;
         s.vx = 0; s.vy = 0;
         events.push({ a: s, b: null, impact: 0, board: true });

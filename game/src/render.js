@@ -447,36 +447,17 @@ export function drawScene(g, view) {
   drawAim(g, view.aim);
   if (view.aimStone) {
     if (view.pull && view.pull.power > 0.02) {
-      // Slingshot feedback: the stone is dragged back on an elastic band,
-      // with the weight named beside it, Angry-Birds style.
+      drawStone(g, view.aimStone, { highlight: true });
       const [hx, hy] = toScreen(SHEET.hackX, 0);
-      const cap = 120;
-      const len = Math.hypot(view.pull.x, view.pull.y) || 1;
-      const k = Math.min(1, cap / len) * 0.55;
-      const sx = hx + view.pull.x * k;
-      const sy = hy + view.pull.y * k;
-      g.save();
-      g.strokeStyle = '#5a3d24';
-      g.lineWidth = 7;
-      g.lineCap = 'round';
-      g.beginPath(); g.moveTo(hx - 26, hy - 30); g.lineTo(sx, sy); g.stroke();
-      g.beginPath(); g.moveTo(hx - 26, hy + 30); g.lineTo(sx, sy); g.stroke();
-      g.strokeStyle = '#8a5a33';
-      g.lineWidth = 3;
-      g.beginPath(); g.moveTo(hx - 26, hy - 30); g.lineTo(sx, sy); g.stroke();
-      g.beginPath(); g.moveTo(hx - 26, hy + 30); g.lineTo(sx, sy); g.stroke();
-      g.restore();
-      const pulled = { ...view.aimStone, x: SHEET.hackX + (sx - hx) / VIEW.scale, y: (sy - hy) / VIEW.scale };
-      drawStone(g, pulled, { highlight: true });
       g.save();
       g.font = '900 30px system-ui, sans-serif';
       g.textAlign = 'center';
       g.lineWidth = 5;
       g.strokeStyle = 'rgba(8,16,30,0.85)';
       const label = `${view.pull.label} ${Math.round(view.pull.power * 100)}%`;
-      g.strokeText(label, sx, sy - 44);
+      g.strokeText(label, hx + 70, hy - 44);
       g.fillStyle = '#ffd23e';
-      g.fillText(label, sx, sy - 44);
+      g.fillText(label, hx + 70, hy - 44);
       g.restore();
     } else {
       drawStone(g, view.aimStone, { highlight: true });
