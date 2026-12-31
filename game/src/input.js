@@ -9,6 +9,9 @@ export class Input {
     this.pointer = { x: 640, y: 432, down: false };
     this.keys = new Set();
 
+    // The page must never scroll or rubber-band while playing on touch.
+    document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
     canvas.addEventListener('pointermove', (e) => {
       const p = this.toCanvas(e);
       this.pointer.x = p.x; this.pointer.y = p.y;

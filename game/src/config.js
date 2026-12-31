@@ -21,7 +21,7 @@ export const PHYSICS = {
   sweepCurlMul: 0.45,     // ...and holds its line, curling less than half as much
   curlAccel: 0.078,       // lateral acceleration from a full turn of spin
   spinDecay: 0.06,        // spin (rad/s of handle turn) bleeds off slowly
-  restitution: 0.94,      // granite on granite is nearly elastic
+  restitution: 0.88,      // granite on granite, lively but not explosive
   stopSpeed: 0.045,       // below this a stone is at rest
   substep: 1 / 240,       // fixed physics step: collisions never tunnel
 };

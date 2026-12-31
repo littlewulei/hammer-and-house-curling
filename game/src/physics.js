@@ -71,6 +71,15 @@ export function stepPhysics(stones, dt, sweepingId = null) {
       s.spin *= Math.exp(-PHYSICS.spinDecay * h);
     }
     collide(stones, events);
+    for (const s of stones) {
+      if (!s.active) continue;
+      if (s.x - SHEET.stoneR > SHEET.backX || s.x + SHEET.stoneR < 0
+        || Math.abs(s.y) + SHEET.stoneR >= SHEET.width / 2) {
+        s.active = false;
+        s.vx = 0; s.vy = 0;
+        events.push({ a: s, b: null, impact: 0, board: true });
+      }
+    }
   }
   return events;
 }
@@ -99,6 +108,10 @@ function collide(stones, events) {
       const impulse = (rel * (1 + PHYSICS.restitution)) / 2;
       a.vx -= impulse * nx; a.vy -= impulse * ny;
       b.vx += impulse * nx; b.vy += impulse * ny;
+      for (const s of [a, b]) {
+        const sp = speedOf(s);
+        if (sp > 9.8) { s.vx *= 9.8 / sp; s.vy *= 9.8 / sp; }
+      }
       // Tangential rub transfers spin: a glancing hit sets the struck
       // stone turning, and the shooter keeps a roll of its own.
       const tx = -ny, ty = nx;
