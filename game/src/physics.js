@@ -3,7 +3,7 @@
 // stone objects, so the AI planner and the trajectory preview run the exact
 // same simulation as the live game.
 
-import { SHEET, PHYSICS } from './config.js?v=19';
+import { SHEET, PHYSICS } from './config.js?v=20';
 
 let nextStoneId = 1;
 
