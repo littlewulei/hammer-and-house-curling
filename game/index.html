@@ -54,6 +54,10 @@
     color: #fff;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   }
+  #rage-wrap { display: none; align-items: center; gap: 10px; }
+  #rage-wrap .rage-label { color: #ffb3a0; font-weight: 800; font-size: 15px; white-space: nowrap; }
+  #rage-track { flex: 1; height: 18px; border-radius: 9px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  #rage-fill { height: 100%; width: 0%; border-radius: 9px; background: linear-gradient(90deg, #3fae5a, #ffd23e 55%, #e8452c); transition: width 60ms linear; }
   .spin-btns { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
   .spin-btns .spin-label { color: #9fc3e8; font-size: 17px; font-weight: 700; }
   #menu, #pause {
@@ -141,12 +145,13 @@
     </div>
   </div>
 </div>
+  <div id="rage-wrap"><span class="rage-label">TAP TO SWEEP</span><div id="rage-track"><div id="rage-fill"></div></div></div>
   <div class="spin-btns">
     <span class="spin-label" id="spin-label">Turn</span>
     <button id="spin-left" title="In-turn (Q)">↺</button>
     <button id="spin-right" title="Out-turn (E)">↻</button>
   </div>
 </div>
-<script type="module" src="src/main.js?v=20"></script>
+<script type="module" src="src/main.js?v=21"></script>
 </body>
 </html>
