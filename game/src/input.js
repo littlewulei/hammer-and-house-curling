@@ -13,6 +13,13 @@ export class Input {
     document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
     canvas.addEventListener('pointermove', (e) => {
+      const now = performance.now();
+      if (this.holding && this.lastMove) {
+        const dt = Math.max(1, now - this.lastMove.t) / 1000;
+        const dist = Math.hypot(e.clientX - this.lastMove.x, e.clientY - this.lastMove.y);
+        this.rubSpeed = this.rubSpeed * 0.6 + (dist / dt) * 0.4;
+      }
+      this.lastMove = { x: e.clientX, y: e.clientY, t: now };
       const p = this.toCanvas(e);
       this.pointer.x = p.x; this.pointer.y = p.y;
       hooks.onAim?.(p.x, p.y);

@@ -17,8 +17,8 @@ export const SHEET = {
 
 export const PHYSICS = {
   friction: 0.52,        // sliding deceleration, units/s^2 (draw weight ~4.9 u/s)
-  sweepFrictionMul: 0.86, // sweeping cuts friction to 60%: the stone runs farther
-  sweepCurlMul: 0.45,     // ...and holds its line, curling less than half as much
+  sweepFrictionMul: 0.84, // full-speed sweeping cuts friction to 84%: runs farther
+  sweepCurlMul: 0.35,     // ...and holds its line, curling about a third as much
   curlAccel: 0.078,       // lateral acceleration from a full turn of spin
   spinDecay: 0.06,        // spin (rad/s of handle turn) bleeds off slowly
   restitution: 0.88,      // granite on granite, lively but not explosive

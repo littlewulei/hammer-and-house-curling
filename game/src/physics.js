@@ -30,7 +30,7 @@ export function anyMoving(stones) {
 // Advance every stone by dt seconds. `sweepingId` is the stone being swept
 // (or null): sweeping lowers its friction and straightens its curl.
 // Returns collision events [{a, b, impact}] for sound and effects.
-export function stepPhysics(stones, dt, sweepingId = null) {
+export function stepPhysics(stones, dt, sweepingId = null, sweepIntensity = 1) {
   const events = [];
   const steps = Math.max(1, Math.round(dt / PHYSICS.substep));
   const h = dt / steps;
@@ -39,17 +39,17 @@ export function stepPhysics(stones, dt, sweepingId = null) {
       if (!s.active) continue;
       const speed = speedOf(s);
       if (speed === 0) continue;
-      const swept = s.id === sweepingId;
+      const swept = s.id === sweepingId ? Math.max(0, Math.min(1, sweepIntensity)) : 0;
       // Curl: a turning stone curves toward its direction of rotation,
       // and curves hardest as it slows — the last metres bend the most.
       if (s.spin !== 0) {
         const bend = Math.min(1.7, Math.max(0.45, 2.4 / (speed + 0.7)));
-        const a = s.spin * PHYSICS.curlAccel * bend * (swept ? PHYSICS.sweepCurlMul : 1);
+        const a = s.spin * PHYSICS.curlAccel * bend * (1 - swept * (1 - PHYSICS.sweepCurlMul));
         s.vx += (-s.vy / speed) * a * h; // right of travel is (-vy, vx)
         s.vy += (s.vx / speed) * a * h;
       }
       // Friction: constant deceleration, cut by sweeping.
-      const decel = PHYSICS.friction * (swept ? PHYSICS.sweepFrictionMul : 1);
+      const decel = PHYSICS.friction * (1 - swept * (1 - PHYSICS.sweepFrictionMul));
       const ns = speed - decel * h;
       if (ns <= PHYSICS.stopSpeed) {
         s.vx = 0; s.vy = 0;

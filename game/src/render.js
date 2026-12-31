@@ -232,13 +232,13 @@ function drawStone(g, s, { highlight = false, counting = false } = {}) {
 
 // Two sweepers working the ice just ahead of the stone: brush heads scrubbing
 // side to side, handles angled back toward the thrower.
-function drawSweepers(g, stone, time) {
+function drawSweepers(g, stone, time, intensity = 0.6) {
   const speed = Math.hypot(stone.vx, stone.vy);
   if (speed === 0) return;
   const ux = stone.vx / speed, uy = stone.vy / speed;
   const px = -uy, py = ux;
   for (const side of [-1, 1]) {
-    const scrub = Math.sin(time / 230 + side * 2.1) * 0.2;
+    const scrub = Math.sin(time / (240 - intensity * 150) + side * 2.1) * (0.16 + intensity * 0.2);
     const bx = stone.x + ux * 0.85 + px * (side * 0.42 + scrub);
     const by = stone.y + uy * 0.85 + py * (side * 0.42 + scrub);
     const [hx, hy] = toScreen(bx, by);
@@ -467,7 +467,7 @@ export function drawScene(g, view) {
   for (const s of view.stones) {
     if (s.active) drawStone(g, s, { counting: counting.has(s.id), highlight: s.id === view.highlightId });
   }
-  if (view.sweepingStone) drawSweepers(g, view.sweepingStone, performance.now());
+  if (view.sweepingStone) drawSweepers(g, view.sweepingStone, performance.now(), view.sweepIntensity ?? 0.6);
   drawScoreboard(g, view);
   drawPowerMeter(g, view);
   drawBanner(g, view.banner);

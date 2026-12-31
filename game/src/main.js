@@ -241,12 +241,19 @@ function update(now) {
       isAiTurn() ? aiShouldSweep(stone, game.shotKind) : input.holding
     );
     game.sweeping = Boolean(wantSweep && game.stamina > 0);
-    game.stamina = Math.max(0, Math.min(1, game.stamina + (game.sweeping ? -dt * 0.22 : dt * 0.1)));
+    // Rubbing faster sweeps harder: holding still is a gentle 35%,
+    // a fast back-and-forth rub reaches 100%. The AI sweeps at 60%.
+    game.sweepIntensity = !game.sweeping ? 0
+      : isAiTurn() ? 0.6
+      : Math.max(0.35, Math.min(1, 0.35 + input.rubSpeed / 1400));
+    input.rubSpeed *= Math.pow(0.02, dt); // rub speed decays when you stop
+    game.stamina = Math.max(0, Math.min(1,
+      game.stamina + (game.sweeping ? -dt * 0.22 * game.sweepIntensity : dt * 0.1)));
     if (game.sweeping && stone && now - (game.lastTrailAt ?? 0) > 70) {
       game.lastTrailAt = now;
       spawnBrushTrail(stone);
     }
-    const events = stepPhysics(game.stones, dt, game.sweeping ? stone.id : null);
+    const events = stepPhysics(game.stones, dt, game.sweeping ? stone.id : null, game.sweepIntensity ?? 0);
     for (const e of events) if (e.impact > 0.35) audio.clack(e.impact);
     const fastest = Math.max(0, ...game.stones.filter((s) => s.active).map(speedOf));
     audio.setSlide(fastest);
