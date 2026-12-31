@@ -439,6 +439,8 @@ function showMenu() {
   if (game.mode !== 'menu') game.modeBeforeMenu = game.mode;
   game.mode = 'menu';
   $('start-btn').textContent = game.started ? i18n.t.resume : i18n.t.start;
+  $('restart-btn').style.display = game.started ? 'block' : 'none';
+  $('restart-btn').textContent = i18n.t.restart;
   $('menu').style.display = 'flex';
   document.querySelector('.corner-btns').style.visibility = 'hidden';
   document.querySelector('.spin-btns').style.visibility = 'hidden';
@@ -481,6 +483,7 @@ function wireMenu() {
       startMatch();
     }
   });
+  $('restart-btn').addEventListener('click', () => { audio.ensure(); startMatch(); });
   $('end-btn').addEventListener('click', () => {
     if (game.mode === 'matchdone') { hideEndButton(); showMenu(); }
     else nextEnd();
