@@ -56,7 +56,7 @@
   }
   .spin-btns { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
   .spin-btns .spin-label { color: #9fc3e8; font-size: 17px; font-weight: 700; }
-  #menu {
+  #menu, #pause {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     background: radial-gradient(ellipse at 50% 40%, #1a2c47 0%, #0a1220 75%);
@@ -108,6 +108,14 @@
 <div id="stage">
   <canvas id="rink" width="1280" height="800"></canvas>
   <button id="end-btn">Next end</button>
+  <div id="pause" style="display:none">
+    <div class="menu-card">
+      <h1 id="pause-title">Paused</h1>
+      <div class="row"><button id="resume-btn">Resume</button></div>
+      <div class="row"><button id="pause-restart-btn">Restart match</button></div>
+      <div class="row"><button id="quit-btn">Main menu</button></div>
+    </div>
+  </div>
   <div id="menu">
     <div class="menu-card">
       <h1 id="menu-title">HAMMER &amp; HOUSE</h1>
@@ -129,7 +137,6 @@
         <button id="ends-8" data-ends="8" class="picked">8</button>
       </div>
       <button id="start-btn">Start match</button>
-      <div class="row"><button id="restart-btn" style="display:none">Restart</button></div>
       <p id="howto"></p>
     </div>
   </div>
@@ -140,6 +147,6 @@
     <button id="spin-right" title="Out-turn (E)">↻</button>
   </div>
 </div>
-<script type="module" src="src/main.js?v=13"></script>
+<script type="module" src="src/main.js?v=14"></script>
 </body>
 </html>

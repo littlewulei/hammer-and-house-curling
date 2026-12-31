@@ -376,7 +376,7 @@ const input = new Input(canvas, {
     if (key === 'arrowleft') game.aimAngle -= 0.0016;
     if (key === 'arrowright') game.aimAngle += 0.0016;
     if (key === 'm') audio.toggleMute();
-    if (key === 'escape') showMenu();
+    if (key === 'escape') { if (game.mode === 'paused') resumeGame(); else pauseGame(); }
   },
 });
 
@@ -399,11 +399,10 @@ function refreshLabels() {
 }
 
 function showMenu() {
-  if (game.mode !== 'menu') game.modeBeforeMenu = game.mode;
   game.mode = 'menu';
-  $('start-btn').textContent = game.started ? i18n.t.resume : i18n.t.start;
-  $('restart-btn').style.display = game.started ? 'block' : 'none';
-  $('restart-btn').textContent = i18n.t.restart;
+  game.started = false;
+  $('pause').style.display = 'none';
+  $('start-btn').textContent = i18n.t.start;
   $('menu').style.display = 'flex';
   document.querySelector('.corner-btns').style.visibility = 'hidden';
   document.querySelector('.spin-btns').style.visibility = 'hidden';
@@ -414,6 +413,24 @@ function hideMenu() {
   document.querySelector('.corner-btns').style.visibility = 'visible';
   document.querySelector('.spin-btns').style.visibility = 'visible';
 }
+function pauseGame() {
+  if (!game.started || game.mode === 'menu' || game.mode === 'paused') return;
+  game.modeBeforeMenu = game.mode;
+  game.mode = 'paused';
+  $('pause').style.display = 'flex';
+  document.querySelector('.corner-btns').style.visibility = 'hidden';
+  document.querySelector('.spin-btns').style.visibility = 'hidden';
+}
+
+function resumeGame() {
+  if (game.mode !== 'paused') return;
+  $('pause').style.display = 'none';
+  document.querySelector('.corner-btns').style.visibility = 'visible';
+  document.querySelector('.spin-btns').style.visibility = 'visible';
+  game.mode = game.modeBeforeMenu;
+  if (game.mode === 'aiwait') game.aiTimer = performance.now() + 850;
+}
+
 function showEndButton(label) {
   const btn = $('end-btn');
   btn.textContent = label ?? i18n.t.nextEnd;
@@ -435,24 +452,19 @@ function wireMenu() {
   pick(['mode-ai', 'mode-2p'], 'mode', (v) => { game.vsAi = v === 'ai'; });
   pick(['level-club', 'level-pro', 'level-champion'], 'level', (v) => { game.level = v; });
   pick(['ends-2', 'ends-4', 'ends-8'], 'ends', (v) => { game.totalEnds = Number(v); });
-  $('start-btn').addEventListener('click', () => {
-    audio.ensure();
-    if (game.started && game.modeBeforeMenu !== 'menu') {
-      // Returning from the menu resumes the match, never restarts it.
-      hideMenu();
-      game.mode = game.modeBeforeMenu;
-      if (game.mode === 'aiwait') game.aiTimer = performance.now() + 850;
-    } else {
-      startMatch();
-    }
-  });
-  $('restart-btn').addEventListener('click', () => { audio.ensure(); startMatch(); });
+  $('start-btn').addEventListener('click', () => { audio.ensure(); startMatch(); });
+  $('resume-btn').addEventListener('click', resumeGame);
+  $('pause-restart-btn').addEventListener('click', () => { $('pause').style.display = 'none'; startMatch(); });
+  $('quit-btn').addEventListener('click', showMenu);
   $('end-btn').addEventListener('click', () => {
     if (game.mode === 'matchdone') { hideEndButton(); showMenu(); }
     else nextEnd();
   });
-  $('mute-btn').addEventListener('click', () => { audio.ensure(); audio.toggleMute(); });
-  $('menu-btn').addEventListener('click', showMenu);
+  $('mute-btn').addEventListener('click', () => {
+    const muted = audio.toggleMute();
+    $('mute-btn').textContent = muted ? '✕♪' : '♪';
+  });
+  $('menu-btn').addEventListener('click', pauseGame);
   $('spin-left').addEventListener('click', () => {
     game.spinIndex = Math.max(0, game.spinIndex - 1);
   });

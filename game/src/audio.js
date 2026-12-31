@@ -8,6 +8,10 @@ export class RinkAudio {
     this.muted = false;
     this.slideGain = null;
     this.sweepGain = null;
+    this.master = null;
+    this.musicTimer = null;
+    this.step = 0;
+    this.nextNoteAt = 0;
   }
 
   ensure() {
@@ -18,7 +22,11 @@ export class RinkAudio {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 1;
+    this.master.connect(this.ctx.destination);
     const noise = this.noiseBuffer();
+    this.startMusic();
     // Sliding granite: looped brown-ish noise through a low filter.
     this.slideGain = this.loopNoise(noise, 240, 0);
     // Brush on ice: brighter noise, gated by sweeping.
@@ -47,7 +55,7 @@ export class RinkAudio {
     filter.frequency.value = cutoff;
     const g = this.ctx.createGain();
     g.gain.value = gain;
-    src.connect(filter).connect(g).connect(this.ctx.destination);
+    src.connect(filter).connect(g).connect(this.master);
     src.start();
     return g;
   }
@@ -74,7 +82,7 @@ export class RinkAudio {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(Math.min(0.5, 0.1 + impact * 0.09), t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-    osc.connect(g).connect(this.ctx.destination);
+    osc.connect(g).connect(this.master);
     osc.start(t);
     osc.stop(t + 0.12);
   }
@@ -90,15 +98,54 @@ export class RinkAudio {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.14, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-      osc.connect(g).connect(this.ctx.destination);
+      osc.connect(g).connect(this.master);
       osc.start(t);
       osc.stop(t + 0.55);
     });
   }
 
   toggleMute() {
+    this.ensure();
     this.muted = !this.muted;
-    if (this.muted) { this.setSlide(0); this.setSweep(false); }
+    if (this.master) this.master.gain.value = this.muted ? 0 : 1;
     return this.muted;
+  }
+
+  // A little 8-bit rink tune: square-wave lead over a triangle bass,
+  // scheduled a few notes ahead so it loops without gaps.
+  startMusic() {
+    if (this.musicTimer || !this.ctx) return;
+    const lead = [
+      523, 0, 659, 784, 0, 659, 523, 0, 587, 0, 659, 587, 523, 0, 0, 0,
+      440, 0, 523, 659, 0, 523, 440, 0, 392, 0, 494, 587, 523, 0, 0, 0,
+      523, 0, 659, 784, 880, 0, 784, 659, 698, 0, 659, 587, 659, 0, 0, 0,
+      587, 0, 523, 494, 523, 0, 392, 0, 440, 0, 494, 0, 523, 0, 0, 0,
+    ];
+    const bass = [131, 196, 131, 196, 147, 220, 147, 220, 110, 165, 110, 165, 98, 147, 98, 147];
+    const stepDur = 0.21;
+    this.nextNoteAt = this.ctx.currentTime + 0.1;
+    const tick = () => {
+      while (this.nextNoteAt < this.ctx.currentTime + 0.35) {
+        const i = this.step % lead.length;
+        if (lead[i]) this.note(lead[i], this.nextNoteAt, stepDur * 0.92, 'square', 0.045);
+        if (i % 4 === 0) this.note(bass[(i / 4) % bass.length], this.nextNoteAt, stepDur * 3.6, 'triangle', 0.09);
+        this.nextNoteAt += stepDur;
+        this.step++;
+      }
+    };
+    tick();
+    this.musicTimer = setInterval(tick, 120);
+  }
+
+  note(freq, at, dur, type, vol) {
+    const osc = this.ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    osc.connect(g).connect(this.master);
+    osc.start(at);
+    osc.stop(at + dur + 0.02);
   }
 }
