@@ -1,0 +1,422 @@
+// Hammer & House — game flow: menu, aiming, charging weight, delivery,
+// sweeping, AI turns, end scoring with the hammer, extra ends and replay.
+// Physics lives in physics.js, rules in rules.js, the AI skip in ai.js and
+// all drawing in render.js; this file is the match conductor.
+
+import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js';
+import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js';
+import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js';
+import { planShot, aiShouldSweep } from './ai.js';
+import { drawScene, toWorld, VIEW } from './render.js';
+import { Input } from './input.js';
+import { RinkAudio } from './audio.js';
+import { I18n } from './i18n.js';
+import { stageShot } from './shots.js';
+
+const canvas = document.getElementById('rink');
+const ctx = canvas.getContext('2d');
+const i18n = new I18n();
+const audio = new RinkAudio();
+
+const game = {
+  mode: 'menu',
+  vsAi: true,
+  level: 'pro',
+  totalEnds: MATCH.defaultEnds,
+  end: 1,
+  hammer: 1,
+  scores: [[], []],
+  totals: [0, 0],
+  stones: [],
+  thrown: [0, 0],
+  turnTeam: 0,
+  delivered: null,
+  shotKind: '',
+  snapshotBefore: null,
+  aimAngle: 0,
+  spinIndex: 4,
+  power: 0,
+  sweeping: false,
+  stamina: 1,
+  brushTrail: [],
+  banner: null,
+  message: '',
+  counting: [],
+  replayFrames: [],
+  replayAt: 0,
+  liveStones: null,
+  aiTimer: 0,
+  bannerUntil: 0,
+};
+
+const spin = () => THROW.spins[game.spinIndex];
+const stonesLeft = (team) => MATCH.stonesPerEnd - game.thrown[team];
+const isAiTurn = () => game.vsAi && game.turnTeam === 1;
+const teamName = (team) => (i18n.lang === 'zh' ? TEAMS[team].zh : TEAMS[team].name);
+
+function setBanner(text, color, ms = 2200) {
+  game.banner = { text, color };
+  game.bannerUntil = performance.now() + ms;
+}
+
+function startMatch() {
+  game.end = 1;
+  game.hammer = 1; // Glacier (the AI in solo play) starts with last stone
+  game.scores = [Array(game.totalEnds).fill(null), Array(game.totalEnds).fill(null)];
+  game.totals = [0, 0];
+  startEnd();
+  hideMenu();
+}
+
+function startEnd() {
+  game.stones = [];
+  game.thrown = [0, 0];
+  game.counting = [];
+  game.brushTrail = [];
+  game.turnTeam = 1 - game.hammer;
+  game.message = '';
+  beginTurn();
+}
+
+function beginTurn() {
+  game.power = 0;
+  game.stamina = 1;
+  game.sweeping = false;
+  if (isAiTurn()) {
+    game.mode = 'aiwait';
+    game.aiTimer = performance.now() + 850;
+    game.message = i18n.t.aiStone;
+  } else {
+    game.mode = 'aim';
+    game.message = stonesLeft(game.turnTeam) === 1 && game.thrown[1 - game.turnTeam] === 8
+      ? i18n.t.lastStone : `${teamName(game.turnTeam)} — ${i18n.t.yourStone}`;
+  }
+}
+
+function deliver(angle, speed, spinValue, kind) {
+  game.snapshotBefore = cloneStones(game.stones);
+  const stone = makeStone(game.turnTeam, SHEET.hackX, 0);
+  stone.vx = Math.cos(angle) * speed;
+  stone.vy = Math.sin(angle) * speed;
+  stone.spin = spinValue;
+  stone.delivered = true;
+  game.stones.push(stone);
+  game.delivered = stone;
+  game.shotKind = kind;
+  game.thrown[game.turnTeam]++;
+  game.mode = 'sliding';
+  game.replayFrames = [];
+  game.message = isAiTurn() ? i18n.t.aiPlays(kind) : i18n.t.youPlay(kind);
+  audio.ensure();
+}
+
+function weightName(speed) {
+  let best = WEIGHT_ZONES[0];
+  for (const z of WEIGHT_ZONES) if (Math.abs(z.speed - speed) < Math.abs(best.speed - speed)) best = z;
+  return best.name;
+}
+
+function settleShot() {
+  audio.setSlide(0);
+  audio.setSweep(false);
+  game.sweeping = false;
+  const deliveredId = game.delivered?.id;
+  const thrownThisEnd = game.thrown[0] + game.thrown[1];
+  // Five-rock rule: removing a protected guard restores the sheet and the
+  // delivered stone is taken out of play.
+  if (freeGuardFoul(game.snapshotBefore, game.stones, game.turnTeam, thrownThisEnd)) {
+    game.stones = game.snapshotBefore;
+    setBanner(i18n.t.foul, '#ff8a70', 2800);
+    game.message = i18n.t.foul;
+  } else {
+    const removed = removeOutOfPlay(game.stones, deliveredId);
+    if (removed.some((s) => s.id === deliveredId && s.x < SHEET.hogX)) {
+      game.message = i18n.t.hogged;
+    }
+  }
+  game.delivered = null;
+  if (game.thrown[0] + game.thrown[1] >= MATCH.stonesPerEnd * 2) {
+    finishEnd();
+  } else {
+    game.turnTeam = 1 - game.turnTeam;
+    beginTurn();
+  }
+}
+
+function finishEnd() {
+  const score = scoreHouse(game.stones);
+  game.scores[0][game.end - 1] = score.team === 0 ? score.points : 0;
+  game.scores[1][game.end - 1] = score.team === 1 ? score.points : 0;
+  game.totals = [0, 1].map((ti) => game.scores[ti].reduce((a, v) => a + (v ?? 0), 0));
+  game.counting = score.counting;
+  game.hammer = nextHammer(score, game.hammer);
+  if (score.team === -1) {
+    setBanner(i18n.t.blank, '#cfe6fb', 3000);
+    game.message = i18n.t.blank;
+  } else {
+    setBanner(i18n.t.scores(teamName(score.team), score.points), TEAMS[score.team].light, 3200);
+    game.message = i18n.t.scores(teamName(score.team), score.points);
+    audio.chime(!game.vsAi || score.team === 0);
+  }
+  game.mode = 'enddone';
+  showEndButton();
+}
+
+function nextEnd() {
+  hideEndButton();
+  if (game.end >= game.totalEnds) {
+    if (game.totals[0] === game.totals[1]) {
+      game.totalEnds++;
+      game.scores[0].push(null);
+      game.scores[1].push(null);
+      setBanner(i18n.t.tied, '#ffd23e', 3000);
+      game.end++;
+      startEnd();
+      return;
+    }
+    const winner = game.totals[0] > game.totals[1] ? 0 : 1;
+    setBanner(i18n.t.wins(teamName(winner)), TEAMS[winner].light, 6000);
+    game.message = i18n.t.wins(teamName(winner));
+    game.mode = 'matchdone';
+    showEndButton(i18n.t.playAgain);
+    return;
+  }
+  game.end++;
+  startEnd();
+}
+
+function aiDeliver() {
+  const plan = planShot(game.stones, 1, {
+    stonesLeft: stonesLeft(1),
+    hammer: game.hammer === 1,
+    level: game.level,
+  });
+  game.spinIndex = THROW.spins.indexOf(plan.spin) >= 0 ? THROW.spins.indexOf(plan.spin) : 4;
+  deliver(plan.angle, plan.speed, plan.spin, plan.kind);
+}
+
+// ---- per-frame update ----------------------------------------------------
+
+let lastTime = performance.now();
+let frameAcc = 0;
+
+function update(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  if (game.banner && now > game.bannerUntil && game.mode !== 'shot') game.banner = null;
+
+  if (game.mode === 'charging') {
+    game.power = Math.min(1, game.power + dt / 1.7);
+  }
+  if (game.mode === 'aiwait' && now >= game.aiTimer) aiDeliver();
+
+  if (game.mode === 'sliding') {
+    const stone = game.delivered;
+    const wantSweep = stone && speedOf(stone) > 0.4 && (
+      isAiTurn() ? aiShouldSweep(stone, game.shotKind) : input.holding
+    );
+    game.sweeping = Boolean(wantSweep && game.stamina > 0);
+    game.stamina = Math.max(0, Math.min(1, game.stamina + (game.sweeping ? -dt * 0.22 : dt * 0.1)));
+    if (game.sweeping && stone) spawnBrushTrail(stone);
+    const events = stepPhysics(game.stones, dt, game.sweeping ? stone.id : null);
+    for (const e of events) if (e.impact > 0.35) audio.clack(e.impact);
+    const fastest = Math.max(0, ...game.stones.filter((s) => s.active).map(speedOf));
+    audio.setSlide(fastest);
+    audio.setSweep(game.sweeping);
+    frameAcc += dt;
+    if (frameAcc > 1 / 30) {
+      frameAcc = 0;
+      game.replayFrames.push(cloneStones(game.stones));
+    }
+    if (!anyMoving(game.stones)) settleShot();
+  }
+
+  if (game.mode === 'replay') {
+    game.replayAt += dt * 0.55; // slow motion
+    const idx = Math.floor(game.replayAt * 30);
+    if (idx >= game.replayFrames.length) {
+      game.stones = game.liveStones;
+      game.mode = game.returnMode;
+    } else {
+      game.stones = cloneStones(game.replayFrames[idx]);
+    }
+  }
+
+  for (const seg of game.brushTrail) seg.life -= dt * 0.16;
+  game.brushTrail = game.brushTrail.filter((s) => s.life > 0);
+}
+
+function spawnBrushTrail(stone) {
+  const speed = speedOf(stone);
+  if (speed === 0) return;
+  const ux = stone.vx / speed, uy = stone.vy / speed;
+  game.brushTrail.push({
+    x: stone.x + ux * 0.8, y: stone.y + uy * 0.8,
+    w: 0.85, rot: Math.atan2(uy, ux), life: 1,
+  });
+  if (game.brushTrail.length > 260) game.brushTrail.shift();
+}
+
+function aimPreview() {
+  if (game.mode !== 'aim' && game.mode !== 'charging') return null;
+  const speed = game.mode === 'charging'
+    ? THROW.minSpeed + game.power * (THROW.maxSpeed - THROW.minSpeed)
+    : 4.8;
+  const dummy = makeStone(game.turnTeam, SHEET.hackX, 0);
+  dummy.vx = Math.cos(game.aimAngle) * speed;
+  dummy.vy = Math.sin(game.aimAngle) * speed;
+  dummy.spin = spin();
+  const { path, shot } = simulateThrow(game.stones, dummy);
+  return { path, stop: shot };
+}
+
+function frame(now) {
+  update(now);
+  const sweepingStone = game.sweeping && game.delivered && speedOf(game.delivered) > 0
+    ? game.delivered : (game.mode === 'shot' ? game.delivered : null);
+  drawScene(ctx, {
+    t: i18n.t,
+    lang: i18n.lang,
+    stones: game.stones,
+    aim: aimPreview(),
+    aimStone: game.mode === 'aim' || game.mode === 'charging'
+      ? { id: -1, team: game.turnTeam, x: SHEET.hackX, y: 0, angle: spin() > 0 ? 0.5 : spin() < 0 ? -0.5 : 0 }
+      : null,
+    brushTrail: game.brushTrail,
+    sweepingStone,
+    counting: game.counting,
+    highlightId: game.delivered?.id ?? null,
+    end: game.end,
+    totalEnds: game.totalEnds,
+    hammer: game.hammer,
+    scores: game.scores,
+    totals: game.totals,
+    stonesLeft: [stonesLeft(0), stonesLeft(1)],
+    turnTeam: game.turnTeam,
+    power: game.mode === 'charging' ? game.power
+      : game.mode === 'aim' ? (4.8 - THROW.minSpeed) / (THROW.maxSpeed - THROW.minSpeed) : 0,
+    spin: spin(),
+    message: game.message,
+    hint: game.mode === 'aim' ? i18n.t.aimHint : game.mode === 'sliding' && !isAiTurn() ? i18n.t.sweepHint : '',
+    banner: game.banner,
+  });
+  requestAnimationFrame(frame);
+}
+
+// ---- input wiring --------------------------------------------------------
+
+const input = new Input(canvas, {
+  onAim(px, py) {
+    if (game.mode !== 'aim' && game.mode !== 'charging') return;
+    const [wx, wy] = toWorld(px, py);
+    const angle = Math.atan2(wy, Math.max(4, wx - SHEET.hackX));
+    const max = (THROW.maxAimDeg * Math.PI) / 180;
+    game.aimAngle = Math.max(-max, Math.min(max, angle));
+  },
+  onPress() {
+    audio.ensure();
+    if (game.mode === 'aim' && !isAiTurn()) {
+      game.mode = 'charging';
+      game.power = 0;
+    }
+  },
+  onRelease() {
+    if (game.mode === 'charging') {
+      const speed = THROW.minSpeed + game.power * (THROW.maxSpeed - THROW.minSpeed);
+      deliver(game.aimAngle, speed, spin(), weightName(speed));
+    }
+  },
+  onKey(key) {
+    if (key === 'q') game.spinIndex = Math.max(0, game.spinIndex - 1);
+    if (key === 'e') game.spinIndex = Math.min(THROW.spins.length - 1, game.spinIndex + 1);
+    if (key === 'arrowleft') game.aimAngle -= 0.0016;
+    if (key === 'arrowright') game.aimAngle += 0.0016;
+    if (key === 'm') audio.toggleMute();
+    if (key === 'l') { i18n.toggle(); refreshLabels(); }
+    if (key === 'r') startReplay();
+    if (key === 'escape') showMenu();
+  },
+});
+
+function startReplay() {
+  if (game.replayFrames.length < 10 || game.mode === 'sliding' || game.mode === 'replay') return;
+  game.liveStones = game.stones;
+  game.returnMode = game.mode;
+  game.replayAt = 0;
+  game.mode = 'replay';
+}
+
+// ---- DOM: menu, buttons --------------------------------------------------
+
+const $ = (id) => document.getElementById(id);
+
+function refreshLabels() {
+  const t = i18n.t;
+  $('menu-title').textContent = t.title;
+  $('menu-subtitle').textContent = t.subtitle;
+  $('howto').textContent = t.howTo;
+  $('start-btn').textContent = t.start;
+  $('mode-ai').textContent = t.vsAi;
+  $('mode-2p').textContent = t.twoPlayer;
+  $('level-label').textContent = t.difficulty;
+  $('ends-label').textContent = t.ends;
+  for (const lv of ['club', 'pro', 'champion']) $(`level-${lv}`).textContent = t[lv];
+  $('lang-btn').textContent = i18n.lang === 'en' ? '中文' : 'EN';
+}
+
+function showMenu() {
+  game.mode = 'menu';
+  $('menu').style.display = 'flex';
+  hideEndButton();
+}
+function hideMenu() {
+  $('menu').style.display = 'none';
+}
+function showEndButton(label) {
+  const btn = $('end-btn');
+  btn.textContent = label ?? i18n.t.nextEnd;
+  btn.style.display = 'block';
+}
+function hideEndButton() {
+  $('end-btn').style.display = 'none';
+}
+
+function wireMenu() {
+  const pick = (ids, attr, apply) => {
+    for (const id of ids) {
+      $(id).addEventListener('click', () => {
+        ids.forEach((i) => $(i).classList.toggle('picked', i === id));
+        apply($(id).dataset[attr]);
+      });
+    }
+  };
+  pick(['mode-ai', 'mode-2p'], 'mode', (v) => { game.vsAi = v === 'ai'; });
+  pick(['level-club', 'level-pro', 'level-champion'], 'level', (v) => { game.level = v; });
+  pick(['ends-2', 'ends-4', 'ends-8'], 'ends', (v) => { game.totalEnds = Number(v); });
+  $('start-btn').addEventListener('click', () => { audio.ensure(); startMatch(); });
+  $('end-btn').addEventListener('click', () => {
+    if (game.mode === 'matchdone') { hideEndButton(); showMenu(); }
+    else nextEnd();
+  });
+  $('lang-btn').addEventListener('click', () => { i18n.toggle(); refreshLabels(); });
+  $('mute-btn').addEventListener('click', () => { audio.ensure(); audio.toggleMute(); });
+  $('menu-btn').addEventListener('click', showMenu);
+  $('replay-btn').addEventListener('click', startReplay);
+}
+
+// ---- boot ----------------------------------------------------------------
+
+wireMenu();
+refreshLabels();
+const params = new URLSearchParams(location.search);
+if (params.has('shot')) {
+  // Staged scenes for the entry screenshots: real game state, frozen action.
+  stageShot(game, params.get('shot'), i18n);
+  if (params.get('shot') !== 'menu') hideMenu();
+  refreshLabels();
+} else {
+  // A welcoming sheet behind the menu.
+  stageShot(game, 'backdrop', i18n);
+  game.mode = 'menu';
+}
+requestAnimationFrame(frame);
