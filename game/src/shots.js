@@ -73,7 +73,7 @@ export function stageShot(game, name, i18n) {
     brushTrailBehind(game, 18.6, 1.55, 22.7, 0.9);
     game.banner = { text: i18n.t.sweeping, color: '#ffd23e' };
     game.message = i18n.t.aiPlays('Draw');
-    game.spinIndex = 0;
+    game.spinIndex = 2;
   } else if (name === 'aim') {
     // Aiming the draw: trajectory dots bending with the curl, weight meter
     // in the draw zone, take-out on offer if you charge harder.

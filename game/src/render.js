@@ -238,7 +238,7 @@ function drawSweepers(g, stone, time) {
   const ux = stone.vx / speed, uy = stone.vy / speed;
   const px = -uy, py = ux;
   for (const side of [-1, 1]) {
-    const scrub = Math.sin(time / 55 + side * 2.1) * 0.34;
+    const scrub = Math.sin(time / 140 + side * 2.1) * 0.26;
     const bx = stone.x + ux * 0.85 + px * (side * 0.42 + scrub);
     const by = stone.y + uy * 0.85 + py * (side * 0.42 + scrub);
     const [hx, hy] = toScreen(bx, by);

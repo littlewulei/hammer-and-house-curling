@@ -1,5 +1,5 @@
 // Hammer & House — game flow: menu, aiming, charging weight, delivery,
-// sweeping, AI turns, end scoring with the hammer, extra ends and replay.
+// sweeping, AI turns, end scoring with the hammer, extra ends.
 // Physics lives in physics.js, rules in rules.js, the AI skip in ai.js and
 // all drawing in render.js; this file is the match conductor.
 
@@ -51,8 +51,6 @@ const game = {
   started: false,
   modeBeforeMenu: 'aim',
   counting: [],
-  replayFrames: [],
-  replayAt: 0,
   liveStones: null,
   aiTimer: 0,
   bannerUntil: 0,
@@ -70,6 +68,7 @@ function setBanner(text, color, ms = 2200) {
 
 function startMatch() {
   game.started = true;
+  game.spinIndex = 2;
   game.end = 1;
   game.hammer = 1; // Glacier (the AI in solo play) starts with last stone
   game.scores = [Array(game.totalEnds).fill(null), Array(game.totalEnds).fill(null)];
@@ -119,7 +118,6 @@ function deliver(angle, speed, spinValue, kind) {
   game.shotKind = kind;
   game.thrown[game.turnTeam]++;
   game.mode = 'sliding';
-  game.replayFrames = [];
   game.message = isAiTurn() ? i18n.t.aiPlays(kind) : i18n.t.youPlay(kind);
   audio.ensure();
 }
@@ -250,27 +248,10 @@ function update(now) {
     const fastest = Math.max(0, ...game.stones.filter((s) => s.active).map(speedOf));
     audio.setSlide(fastest);
     audio.setSweep(game.sweeping);
-    frameAcc += dt;
-    if (frameAcc > 1 / 30) {
-      frameAcc = 0;
-      game.replayFrames.push(cloneStones(game.stones));
-    }
     if (!anyMoving(game.stones)) settleShot();
   }
 
-  if (game.mode === 'replay') {
-    game.replayAt += dt * 0.55; // slow motion
-    const idx = Math.floor(game.replayAt * 30);
-    if (idx >= game.replayFrames.length) {
-      game.stones = game.liveStones;
-      game.mode = game.returnMode;
-      if (game.mode === 'aiwait') game.aiTimer = performance.now() + 850;
-    } else {
-      game.stones = cloneStones(game.replayFrames[idx]);
-    }
-  }
-
-  for (const seg of game.brushTrail) seg.life -= dt * 0.16;
+  for (const seg of game.brushTrail) seg.life -= dt * 0.55;
   game.brushTrail = game.brushTrail.filter((s) => s.life > 0);
 }
 
@@ -282,7 +263,7 @@ function spawnBrushTrail(stone) {
     x: stone.x + ux * 0.8, y: stone.y + uy * 0.8,
     w: 0.85, rot: Math.atan2(uy, ux), life: 1,
   });
-  if (game.brushTrail.length > 260) game.brushTrail.shift();
+  if (game.brushTrail.length > 90) game.brushTrail.shift();
 }
 
 function aimPreview() {
@@ -393,25 +374,9 @@ const input = new Input(canvas, {
     if (key === 'arrowright') game.aimAngle += 0.0016;
     if (key === 'm') audio.toggleMute();
     if (key === 'l') { i18n.toggle(); refreshLabels(); }
-    if (key === 'r') startReplay();
     if (key === 'escape') showMenu();
   },
 });
-
-function startReplay() {
-  if (game.mode === 'replay' || game.mode === 'menu') return;
-  if (game.replayFrames.length < 10) {
-    game.message = i18n.t.noReplay;
-    game.messageUntil = performance.now() + 2500;
-    return;
-  }
-  game.liveStones = game.stones;
-  game.returnMode = game.mode === 'sliding' ? 'sliding' : game.mode;
-  game.replayAt = 0;
-  game.mode = 'replay';
-  game.message = i18n.t.replaying;
-  game.messageUntil = performance.now() + 2500;
-}
 
 // ---- DOM: menu, buttons --------------------------------------------------
 
@@ -432,7 +397,6 @@ function refreshLabels() {
   $('lang-en').classList.toggle('picked', i18n.lang === 'en');
   $('lang-zh').classList.toggle('picked', i18n.lang === 'zh');
   $('spin-label').textContent = t.turn;
-  $('replay-btn').textContent = t.replayBtn;
 }
 
 function showMenu() {
@@ -492,7 +456,6 @@ function wireMenu() {
   $('lang-zh').addEventListener('click', () => { i18n.lang = 'zh'; refreshLabels(); });
   $('mute-btn').addEventListener('click', () => { audio.ensure(); audio.toggleMute(); });
   $('menu-btn').addEventListener('click', showMenu);
-  $('replay-btn').addEventListener('click', startReplay);
   $('spin-left').addEventListener('click', () => {
     game.spinIndex = Math.max(0, game.spinIndex - 1);
   });
