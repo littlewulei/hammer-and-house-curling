@@ -48,6 +48,8 @@ const game = {
   banner: null,
   message: '',
   messageUntil: 0,
+  started: false,
+  modeBeforeMenu: 'aim',
   counting: [],
   replayFrames: [],
   replayAt: 0,
@@ -67,6 +69,7 @@ function setBanner(text, color, ms = 2200) {
 }
 
 function startMatch() {
+  game.started = true;
   game.end = 1;
   game.hammer = 1; // Glacier (the AI in solo play) starts with last stone
   game.scores = [Array(game.totalEnds).fill(null), Array(game.totalEnds).fill(null)];
@@ -96,6 +99,7 @@ function beginTurn() {
     if (!keepResult) game.message = i18n.t.aiStone;
   } else {
     game.mode = 'aim';
+    game.spinIndex = 2; // every player stone starts with no turn
     if (!keepResult) {
       game.message = stonesLeft(game.turnTeam) === 1 && game.thrown[1 - game.turnTeam] === 8
         ? i18n.t.lastStone : `${teamName(game.turnTeam)} — ${i18n.t.yourStone}`;
@@ -260,6 +264,7 @@ function update(now) {
     if (idx >= game.replayFrames.length) {
       game.stones = game.liveStones;
       game.mode = game.returnMode;
+      if (game.mode === 'aiwait') game.aiTimer = performance.now() + 850;
     } else {
       game.stones = cloneStones(game.replayFrames[idx]);
     }
@@ -394,11 +399,18 @@ const input = new Input(canvas, {
 });
 
 function startReplay() {
-  if (game.replayFrames.length < 10 || game.mode === 'sliding' || game.mode === 'replay') return;
+  if (game.mode === 'replay' || game.mode === 'menu') return;
+  if (game.replayFrames.length < 10) {
+    game.message = i18n.t.noReplay;
+    game.messageUntil = performance.now() + 2500;
+    return;
+  }
   game.liveStones = game.stones;
-  game.returnMode = game.mode;
+  game.returnMode = game.mode === 'sliding' ? 'sliding' : game.mode;
   game.replayAt = 0;
   game.mode = 'replay';
+  game.message = i18n.t.replaying;
+  game.messageUntil = performance.now() + 2500;
 }
 
 // ---- DOM: menu, buttons --------------------------------------------------
@@ -420,10 +432,13 @@ function refreshLabels() {
   $('lang-en').classList.toggle('picked', i18n.lang === 'en');
   $('lang-zh').classList.toggle('picked', i18n.lang === 'zh');
   $('spin-label').textContent = t.turn;
+  $('replay-btn').textContent = t.replayBtn;
 }
 
 function showMenu() {
+  if (game.mode !== 'menu') game.modeBeforeMenu = game.mode;
   game.mode = 'menu';
+  $('start-btn').textContent = game.started ? i18n.t.resume : i18n.t.start;
   $('menu').style.display = 'flex';
   document.querySelector('.corner-btns').style.visibility = 'hidden';
   document.querySelector('.spin-btns').style.visibility = 'hidden';
@@ -455,7 +470,17 @@ function wireMenu() {
   pick(['mode-ai', 'mode-2p'], 'mode', (v) => { game.vsAi = v === 'ai'; });
   pick(['level-club', 'level-pro', 'level-champion'], 'level', (v) => { game.level = v; });
   pick(['ends-2', 'ends-4', 'ends-8'], 'ends', (v) => { game.totalEnds = Number(v); });
-  $('start-btn').addEventListener('click', () => { audio.ensure(); startMatch(); });
+  $('start-btn').addEventListener('click', () => {
+    audio.ensure();
+    if (game.started && game.modeBeforeMenu !== 'menu') {
+      // Returning from the menu resumes the match, never restarts it.
+      hideMenu();
+      game.mode = game.modeBeforeMenu;
+      if (game.mode === 'aiwait') game.aiTimer = performance.now() + 850;
+    } else {
+      startMatch();
+    }
+  });
   $('end-btn').addEventListener('click', () => {
     if (game.mode === 'matchdone') { hideEndButton(); showMenu(); }
     else nextEnd();
