@@ -416,17 +416,23 @@ function refreshLabels() {
   $('level-label').textContent = t.difficulty;
   $('ends-label').textContent = t.ends;
   for (const lv of ['club', 'pro', 'champion']) $(`level-${lv}`).textContent = t[lv];
-  $('lang-btn').textContent = i18n.lang === 'en' ? '中文' : 'EN';
+  $('lang-label').textContent = t.language;
+  $('lang-en').classList.toggle('picked', i18n.lang === 'en');
+  $('lang-zh').classList.toggle('picked', i18n.lang === 'zh');
   $('spin-label').textContent = t.turn;
 }
 
 function showMenu() {
   game.mode = 'menu';
   $('menu').style.display = 'flex';
+  document.querySelector('.corner-btns').style.visibility = 'hidden';
+  document.querySelector('.spin-btns').style.visibility = 'hidden';
   hideEndButton();
 }
 function hideMenu() {
   $('menu').style.display = 'none';
+  document.querySelector('.corner-btns').style.visibility = 'visible';
+  document.querySelector('.spin-btns').style.visibility = 'visible';
 }
 function showEndButton(label) {
   const btn = $('end-btn');
@@ -454,7 +460,8 @@ function wireMenu() {
     if (game.mode === 'matchdone') { hideEndButton(); showMenu(); }
     else nextEnd();
   });
-  $('lang-btn').addEventListener('click', () => { i18n.toggle(); refreshLabels(); });
+  $('lang-en').addEventListener('click', () => { i18n.lang = 'en'; refreshLabels(); });
+  $('lang-zh').addEventListener('click', () => { i18n.lang = 'zh'; refreshLabels(); });
   $('mute-btn').addEventListener('click', () => { audio.ensure(); audio.toggleMute(); });
   $('menu-btn').addEventListener('click', showMenu);
   $('replay-btn').addEventListener('click', startReplay);

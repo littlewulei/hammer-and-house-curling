@@ -5,6 +5,7 @@ export const STRINGS = {
   en: {
     title: 'HAMMER & HOUSE',
     subtitle: 'Curling at Granite Hall',
+    language: 'Language',
     vsAi: 'Play vs AI',
     twoPlayer: 'Two players',
     difficulty: 'AI level',
@@ -39,6 +40,7 @@ export const STRINGS = {
   zh: {
     title: '锤与大本营',
     subtitle: '花岗岩冰壶馆',
+    language: '语言',
     vsAi: '对战 AI',
     twoPlayer: '双人对战',
     difficulty: 'AI 难度',
