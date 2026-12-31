@@ -3,9 +3,9 @@
 // sheet with the real physics, and plays the one leaving the best position.
 // Difficulty is execution error and how greedily it picks from the list.
 
-import { SHEET, THROW } from './config.js?v=18';
-import { makeStone, simulateThrow } from './physics.js?v=18';
-import { evaluatePosition, removeOutOfPlay, scoreHouse, distToTee } from './rules.js?v=18';
+import { SHEET, THROW } from './config.js?v=19';
+import { makeStone, simulateThrow } from './physics.js?v=19';
+import { evaluatePosition, removeOutOfPlay, scoreHouse, distToTee } from './rules.js?v=19';
 
 export const DIFFICULTY = {
   club: { label: 'Club', angleErr: 0.010, speedErr: 0.16, pickTop: 5, sweeps: false },

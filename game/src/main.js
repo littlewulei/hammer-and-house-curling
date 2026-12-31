@@ -3,15 +3,15 @@
 // Physics lives in physics.js, rules in rules.js, the AI skip in ai.js and
 // all drawing in render.js; this file is the match conductor.
 
-import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js?v=18';
-import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js?v=18';
-import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js?v=18';
-import { planShot, aiShouldSweep } from './ai.js?v=18';
-import { drawScene, toWorld, VIEW } from './render.js?v=18';
-import { Input } from './input.js?v=18';
-import { RinkAudio } from './audio.js?v=18';
+import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js?v=19';
+import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js?v=19';
+import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js?v=19';
+import { planShot, aiShouldSweep } from './ai.js?v=19';
+import { drawScene, toWorld, VIEW } from './render.js?v=19';
+import { Input } from './input.js?v=19';
+import { RinkAudio } from './audio.js?v=19';
 import { I18n } from './i18n.js';
-import { stageShot } from './shots.js?v=18';
+import { stageShot } from './shots.js?v=19';
 
 const canvas = document.getElementById('rink');
 const ctx = canvas.getContext('2d');
@@ -118,6 +118,9 @@ function deliver(angle, speed, spinValue, kind) {
   game.shotKind = kind;
   game.thrown[game.turnTeam]++;
   game.mode = 'sliding';
+  game.rage = 0;
+  game.sweepStage = 0;
+  game.sweeping = false;
   game.message = isAiTurn() ? i18n.t.aiPlays(kind) : i18n.t.youPlay(kind);
   audio.ensure();
 }
@@ -134,6 +137,9 @@ function weightName(speed) {
 }
 
 function settleShot() {
+  game.rage = 0;
+  game.sweepIntensity = 0;
+  audio.setIntensity(0);
   audio.setSlide(0);
   audio.setSweep(false);
   game.sweeping = false;
@@ -242,8 +248,9 @@ function update(now) {
     if (isAiTurn() && aiShouldSweep(stone, game.shotKind)) {
       game.rage = Math.min(0.62, (game.rage ?? 0) + dt * 0.9);
     }
-    game.rage = Math.max(0, (game.rage ?? 0) - dt * 0.5);
-    const wantSweep = stone && speedOf(stone) > 0.4 && game.rage > 0.04;
+    game.rage = Math.max(0, (game.rage ?? 0) - dt * 0.38);
+    const wantSweep = stone && speedOf(stone) > 0.4 && game.rage > 0.04
+      && (!isAiTurn() || aiShouldSweep(stone, game.shotKind));
     game.sweeping = Boolean(wantSweep && game.stamina > 0);
     game.sweepIntensity = game.sweeping ? Math.min(1, game.rage) : 0;
     // Brush animation phase advances at the same cadence as the rubbing,
@@ -370,7 +377,7 @@ const input = new Input(canvas, {
   onPress(px, py, source) {
     audio.ensure();
     if (game.mode === 'sliding' && !isAiTurn()) {
-      game.rage = Math.min(1.15, (game.rage ?? 0) + 0.17);
+      game.rage = Math.min(1.15, (game.rage ?? 0) + 0.24);
       return;
     }
     if (game.mode === 'aim' && !isAiTurn()) {
@@ -517,3 +524,4 @@ if (params.has('shot')) {
   showMenu();
 }
 requestAnimationFrame(frame);
+window.__game = game;
