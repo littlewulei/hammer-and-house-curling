@@ -25,17 +25,19 @@
     align-items: center;
     justify-content: center;
   }
-  #stage { position: relative; width: min(100vw, calc(100dvh * 1.6)); aspect-ratio: 8 / 5; container-type: inline-size; }
+  #wrap { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  #stage { position: relative; width: min(100vw, calc((100svh - 118px) * 1.6)); aspect-ratio: 8 / 5; container-type: inline-size; }
   canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
   /* Buttons sit above the scoreboard, big enough to tap on a phone. */
-  .corner-btns { position: absolute; top: -11cqw; right: 0; display: flex; gap: 1.2cqw; }
+  .corner-btns { display: flex; gap: 8px; justify-content: flex-end; }
   .corner-btns button, .spin-btns button, #end-btn {
     background: rgba(16, 34, 58, 0.92);
     color: #cfe6fb;
     border: 1.5px solid rgba(125, 180, 236, 0.55);
     border-radius: 12px;
-    padding: 1.6cqw 3cqw;
-    font-size: 3.4cqw;
+    padding: 8px 18px;
+    font-size: 19px;
+    min-height: 44px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -52,14 +54,8 @@
     color: #fff;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   }
-  .spin-btns { position: absolute; bottom: -11cqw; right: 0; display: flex; gap: 1.2cqw; align-items: center; }
-  .spin-btns .spin-label { color: #9fc3e8; font-size: 3cqw; font-weight: 700; }
-  @media (orientation: landscape) {
-    .corner-btns { top: 1.2%; right: 1.2%; }
-    .corner-btns button, .spin-btns button { padding: 0.5cqw 1.1cqw; font-size: 1.5cqw; border-radius: 9px; }
-    .spin-btns { bottom: 16.5%; right: 1.2%; }
-    .spin-btns .spin-label { font-size: 1.4cqw; }
-  }
+  .spin-btns { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+  .spin-btns .spin-label { color: #9fc3e8; font-size: 17px; font-weight: 700; }
   #menu {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
@@ -69,54 +65,50 @@
     background: rgba(10, 22, 40, 0.96);
     border: 2px solid rgba(125, 180, 236, 0.6);
     border-radius: 20px;
-    padding: 34px 46px 30px;
+    padding: 2.6cqw 3.6cqw 2.3cqw;
     text-align: center;
     box-shadow: 0 18px 60px rgba(0,0,0,0.65);
     max-width: 640px;
   }
   .menu-card h1 {
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 52px;
+    font-size: 4cqw;
     letter-spacing: 2px;
     color: #ffd23e;
     text-shadow: 0 3px 0 #9c2413;
   }
-  .menu-card h2 { font-size: 19px; font-weight: 600; color: #9fc3e8; margin: 4px 0 20px; }
+  .menu-card h2 { font-size: 1.5cqw; font-weight: 600; color: #9fc3e8; margin: 4px 0 20px; }
   .row { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 11px 0; }
-  .row .label { width: 92px; text-align: right; color: #9fc3e8; font-weight: 700; font-size: 15px; }
+  .row .label { width: 7cqw; text-align: right; color: #9fc3e8; font-weight: 700; font-size: 1.2cqw; }
   .row button {
     background: #16283f; color: #cfe6fb;
     border: 1.5px solid rgba(125, 180, 236, 0.45);
-    border-radius: 9px; padding: 8px 17px;
-    font-size: 16px; font-weight: 700; cursor: pointer;
+    border-radius: 9px; padding: 0.6cqw 1.3cqw;
+    font-size: 1.25cqw; font-weight: 700; cursor: pointer;
   }
   .row button.picked { background: #2470c9; color: #fff; border-color: #7db4ec; }
   #start-btn {
     margin-top: 18px;
     background: linear-gradient(#e8452c, #b3301d);
     color: #fff; border: 2px solid #ff8a70;
-    border-radius: 13px; padding: 14px 52px;
-    font-size: 23px; font-weight: 900; cursor: pointer;
+    border-radius: 13px; padding: 1.1cqw 4cqw;
+    font-size: 1.8cqw; font-weight: 900; cursor: pointer;
     box-shadow: 0 8px 26px rgba(232, 69, 44, 0.45);
   }
   #start-btn:hover { filter: brightness(1.12); }
-  #howto { margin-top: 18px; font-size: 14.5px; line-height: 1.55; color: #b9d6f2; }
+  #howto { margin-top: 1.4cqw; font-size: 1.15cqw; line-height: 1.55; color: #b9d6f2; }
 </style>
 </head>
 <body>
-<div id="stage">
-  <canvas id="rink" width="1280" height="800"></canvas>
+<div id="wrap">
   <div class="corner-btns">
     <button id="replay-btn" title="Replay last shot (R)">↺</button>
     <button id="mute-btn" title="Sound on/off (M)">♪</button>
     <button id="lang-btn" title="Language (L)">中文</button>
     <button id="menu-btn" title="Menu (Esc)">☰</button>
   </div>
-  <div class="spin-btns">
-    <span class="spin-label" id="spin-label">Turn</span>
-    <button id="spin-left" title="In-turn (Q)">↺</button>
-    <button id="spin-right" title="Out-turn (E)">↻</button>
-  </div>
+<div id="stage">
+  <canvas id="rink" width="1280" height="800"></canvas>
   <button id="end-btn">Next end</button>
   <div id="menu">
     <div class="menu-card">
@@ -141,6 +133,12 @@
       <button id="start-btn">Start match</button>
       <p id="howto"></p>
     </div>
+  </div>
+</div>
+  <div class="spin-btns">
+    <span class="spin-label" id="spin-label">Turn</span>
+    <button id="spin-left" title="In-turn (Q)">↺</button>
+    <button id="spin-right" title="Out-turn (E)">↻</button>
   </div>
 </div>
 <script type="module" src="src/main.js"></script>
