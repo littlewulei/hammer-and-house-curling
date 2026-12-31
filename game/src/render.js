@@ -442,7 +442,14 @@ function drawBanner(g, banner) {
 // Draw one frame. `view` carries everything main.js wants shown.
 export function drawScene(g, view) {
   if (!iceCanvas) iceCanvas = makeIce();
-  g.drawImage(iceCanvas, 0, 0);
+  const heat = Math.max(0, ((view.sweepIntensity ?? 0) - 0.45) / 0.55);
+  g.save();
+  if (heat > 0) {
+    // The whole rink shakes with the effort of a hard sweep.
+    const amp = heat * 7;
+    g.translate((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp);
+  }
+  g.drawImage(iceCanvas, -12, -12, VIEW.w + 24, VIEW.h + 24);
   drawBrushTrail(g, view.brushTrail ?? []);
   drawAim(g, view.aim);
   if (view.aimStone) {
@@ -471,4 +478,23 @@ export function drawScene(g, view) {
   drawScoreboard(g, view);
   drawPowerMeter(g, view);
   drawBanner(g, view.banner);
+  g.restore();
+  if (heat > 0.25) {
+    // Heat vignette and speed lines: full-blooded sweeping.
+    const grad = g.createRadialGradient(VIEW.w / 2, VIEW.h / 2, VIEW.h * 0.42, VIEW.w / 2, VIEW.h / 2, VIEW.h * 0.95);
+    grad.addColorStop(0, 'rgba(232,69,44,0)');
+    grad.addColorStop(1, `rgba(232,69,44,${0.34 * heat})`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, VIEW.w, VIEW.h);
+    g.strokeStyle = `rgba(255,210,62,${0.5 * heat})`;
+    g.lineWidth = 3;
+    for (let i = 0; i < 14; i++) {
+      const y = ((i * 173 + performance.now() / 3) % VIEW.h);
+      const len = 60 + heat * 140;
+      g.beginPath();
+      g.moveTo(VIEW.w - len, y);
+      g.lineTo(VIEW.w, y);
+      g.stroke();
+    }
+  }
 }

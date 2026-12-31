@@ -116,26 +116,46 @@ export class RinkAudio {
   // scheduled a few notes ahead so it loops without gaps.
   startMusic() {
     if (this.musicTimer || !this.ctx) return;
-    const lead = [
-      523, 0, 659, 784, 0, 659, 523, 0, 587, 0, 659, 587, 523, 0, 0, 0,
-      440, 0, 523, 659, 0, 523, 440, 0, 392, 0, 494, 587, 523, 0, 0, 0,
-      523, 0, 659, 784, 880, 0, 784, 659, 698, 0, 659, 587, 659, 0, 0, 0,
-      587, 0, 523, 494, 523, 0, 392, 0, 440, 0, 494, 0, 523, 0, 0, 0,
+    // Driving chiptune: minor-key arpeggio, pumping bass, noise drums.
+    // Sweeping hard adds the hat layer and pushes the tempo.
+    const arp = [
+      440, 523, 659, 880, 659, 523, 440, 523, 349, 440, 523, 698, 523, 440, 349, 440,
+      262, 330, 392, 523, 392, 330, 262, 330, 294, 370, 440, 587, 440, 370, 294, 370,
     ];
-    const bass = [131, 196, 131, 196, 147, 220, 147, 220, 110, 165, 110, 165, 98, 147, 98, 147];
-    const stepDur = () => 0.21 / (1 + this.intensity * 0.45); // music pushes harder as you sweep
+    const bass = [110, 87, 65, 73];
+    const stepDur = () => 0.135 / (1 + this.intensity * 0.35);
     this.nextNoteAt = this.ctx.currentTime + 0.1;
     const tick = () => {
       while (this.nextNoteAt < this.ctx.currentTime + 0.35) {
-        const i = this.step % lead.length;
-        if (lead[i]) this.note(lead[i], this.nextNoteAt, stepDur() * 0.92, 'square', 0.045 + this.intensity * 0.03);
-        if (i % 4 === 0) this.note(bass[(i / 4) % bass.length], this.nextNoteAt, stepDur() * 3.6, 'triangle', 0.09);
+        const i = this.step % arp.length;
+        const at = this.nextNoteAt;
+        this.note(arp[i], at, stepDur() * 0.9, 'square', 0.032 + this.intensity * 0.025);
+        if (i % 2 === 0) this.note(bass[Math.floor(i / 8) % 4], at, stepDur() * 1.8, 'triangle', 0.11);
+        if (i % 8 === 0 || i % 8 === 4) this.drum(at, 150, 0.12, 0.16); // kick
+        if (i % 8 === 4) this.drum(at, 1800, 0.07, 0.05); // snare-ish
+        if (this.intensity > 0.45 && i % 2 === 1) this.drum(at, 6000, 0.03, 0.028); // hats when sweeping hard
         this.nextNoteAt += stepDur();
         this.step++;
       }
     };
     tick();
-    this.musicTimer = setInterval(tick, 120);
+    this.musicTimer = setInterval(tick, 100);
+  }
+
+  drum(at, cutoff, dur, vol) {
+    if (!this.noiseBuf) this.noiseBuf = this.noiseBuffer();
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = cutoff < 500 ? 'lowpass' : 'highpass';
+    filter.frequency.value = cutoff;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+    src.connect(filter).connect(g).connect(this.master);
+    src.start(at);
+    src.stop(at + dur + 0.02);
   }
 
   setIntensity(v) {
