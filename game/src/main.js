@@ -486,6 +486,6 @@ if (params.has('shot')) {
 } else {
   // A welcoming sheet behind the menu.
   stageShot(game, 'backdrop', i18n);
-  game.mode = 'menu';
+  showMenu();
 }
 requestAnimationFrame(frame);
