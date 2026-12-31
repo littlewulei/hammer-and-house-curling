@@ -18,12 +18,13 @@ export class Input {
       canvas.setPointerCapture(e.pointerId);
       const p = this.toCanvas(e);
       this.pointer = { x: p.x, y: p.y, down: true };
-      hooks.onPress?.(p.x, p.y);
+      hooks.onPress?.(p.x, p.y, 'pointer');
     });
     const release = (e) => {
       if (!this.pointer.down) return;
       this.pointer.down = false;
-      hooks.onRelease?.();
+      const p = this.toCanvas(e);
+      hooks.onRelease?.(p.x, p.y, 'pointer');
     };
     canvas.addEventListener('pointerup', release);
     canvas.addEventListener('pointercancel', release);
@@ -32,13 +33,13 @@ export class Input {
       if (e.repeat) return;
       const key = e.key.toLowerCase();
       this.keys.add(key);
-      if (key === ' ') { e.preventDefault(); hooks.onPress?.(this.pointer.x, this.pointer.y); }
+      if (key === ' ') { e.preventDefault(); hooks.onPress?.(this.pointer.x, this.pointer.y, 'space'); }
       else hooks.onKey?.(key);
     });
     window.addEventListener('keyup', (e) => {
       const key = e.key.toLowerCase();
       this.keys.delete(key);
-      if (key === ' ') hooks.onRelease?.();
+      if (key === ' ') hooks.onRelease?.(this.pointer.x, this.pointer.y, 'space');
     });
   }
 

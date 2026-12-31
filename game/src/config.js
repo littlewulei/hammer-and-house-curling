@@ -28,7 +28,7 @@ export const PHYSICS = {
 
 export const THROW = {
   minSpeed: 2.0,   // a soft guard
-  maxSpeed: 10.6,  // a peel that clears the house
+  maxSpeed: 9.8,   // a peel that clears the house
   maxAimDeg: 7,    // aim is clamped either side of the centre line
   spins: [-1, -0.55, 0, 0.55, 1], // in-turn / out-turn, gentle or full
 };

@@ -58,6 +58,15 @@ export function stepPhysics(stones, dt, sweepingId = null) {
       }
       s.x += s.vx * h;
       s.y += s.vy * h;
+      // Boards: a stone fully past the back line or touching a side board
+      // is out of play at once — it never sails off the sheet.
+      if (s.x - SHEET.stoneR > SHEET.backX || s.x + SHEET.stoneR < 0
+        || Math.abs(s.y) + SHEET.stoneR >= SHEET.width / 2) {
+        s.active = false;
+        s.vx = 0; s.vy = 0;
+        events.push({ a: s, b: null, impact: 0, board: true });
+        continue;
+      }
       s.angle += s.spin * h * 1.6;
       s.spin *= Math.exp(-PHYSICS.spinDecay * h);
     }

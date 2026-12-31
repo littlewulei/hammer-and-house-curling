@@ -30,9 +30,11 @@ Node 22.18+ for `serve.ts` / `main.ts`; the game itself is plain ES modules.
   where it would stop.
 - **Turn**: Q/E choose the rotation, from full in-turn to full out-turn.
   A turning stone curls toward its rotation, hardest as it slows.
-- **Weight**: hold Space or the mouse button to charge, release to deliver.
-  The meter is marked in the sport's own language — Guard, Draw, Hit,
-  Takeout, Peel — and the weight you set is the weight you throw.
+- **Weight**: press and pull back to set the weight — pull farther for more,
+  ease forward to take it off again — then release to deliver. (Space charges
+  ping-pong instead.) The meter is marked in the sport's own language —
+  Guard, Draw, Hit, Takeout, Peel — and the weight you set is the weight
+  you throw. Stones that reach a board are out at once, as they should be.
 - **Sweep**: while your stone slides, hold to sweep. Sweeping cuts friction
   and straightens the line, carrying the stone metres farther — but your
   sweepers tire, so spend them where it matters.

@@ -36,6 +36,9 @@ const game = {
   aimAngle: 0,
   spinIndex: 4,
   power: 0,
+  chargeStartY: 0,
+  chargeDir: 1,
+  chargeSource: null,
   sweeping: false,
   stamina: 1,
   brushTrail: [],
@@ -108,6 +111,11 @@ function deliver(angle, speed, spinValue, kind) {
   game.replayFrames = [];
   game.message = isAiTurn() ? i18n.t.aiPlays(kind) : i18n.t.youPlay(kind);
   audio.ensure();
+}
+
+// Power 0..1 to release speed, with a finer touch at draw weight.
+function powerSpeed() {
+  return THROW.minSpeed + Math.pow(game.power, 1.35) * (THROW.maxSpeed - THROW.minSpeed);
 }
 
 function weightName(speed) {
@@ -205,8 +213,11 @@ function update(now) {
   lastTime = now;
   if (game.banner && now > game.bannerUntil && game.mode !== 'shot') game.banner = null;
 
-  if (game.mode === 'charging') {
-    game.power = Math.min(1, game.power + dt / 1.7);
+  if (game.mode === 'charging' && game.chargeSource === 'space') {
+    // Space charges ping-pong, slowly: overshoot and it comes back down.
+    game.power += game.chargeDir * dt / 2.8;
+    if (game.power >= 1) { game.power = 1; game.chargeDir = -1; }
+    if (game.power <= 0) { game.power = 0; game.chargeDir = 1; }
   }
   if (game.mode === 'aiwait' && now >= game.aiTimer) aiDeliver();
 
@@ -259,9 +270,7 @@ function spawnBrushTrail(stone) {
 
 function aimPreview() {
   if (game.mode !== 'aim' && game.mode !== 'charging') return null;
-  const speed = game.mode === 'charging'
-    ? THROW.minSpeed + game.power * (THROW.maxSpeed - THROW.minSpeed)
-    : 4.8;
+  const speed = game.mode === 'charging' ? powerSpeed() : 4.8;
   const dummy = makeStone(game.turnTeam, SHEET.hackX, 0);
   dummy.vx = Math.cos(game.aimAngle) * speed;
   dummy.vy = Math.sin(game.aimAngle) * speed;
@@ -294,7 +303,7 @@ function frame(now) {
     stonesLeft: [stonesLeft(0), stonesLeft(1)],
     turnTeam: game.turnTeam,
     power: game.mode === 'charging' ? game.power
-      : game.mode === 'aim' ? (4.8 - THROW.minSpeed) / (THROW.maxSpeed - THROW.minSpeed) : 0,
+      : game.mode === 'aim' ? Math.pow((4.8 - THROW.minSpeed) / (THROW.maxSpeed - THROW.minSpeed), 1 / 1.35) : 0,
     spin: spin(),
     message: game.message,
     hint: game.mode === 'aim' ? i18n.t.aimHint : game.mode === 'sliding' && !isAiTurn() ? i18n.t.sweepHint : '',
@@ -307,24 +316,37 @@ function frame(now) {
 
 const input = new Input(canvas, {
   onAim(px, py) {
-    if (game.mode !== 'aim' && game.mode !== 'charging') return;
+    if (game.mode === 'charging' && game.chargeSource === 'pointer') {
+      // Pull back to add weight, ease forward to take it off again.
+      game.power = Math.max(0, Math.min(1, (py - game.chargeStartY) / 300));
+      return;
+    }
+    if (game.mode !== 'aim') return;
     const [wx, wy] = toWorld(px, py);
     const angle = Math.atan2(wy, Math.max(4, wx - SHEET.hackX));
     const max = (THROW.maxAimDeg * Math.PI) / 180;
     game.aimAngle = Math.max(-max, Math.min(max, angle));
   },
-  onPress() {
+  onPress(px, py, source) {
     audio.ensure();
     if (game.mode === 'aim' && !isAiTurn()) {
       game.mode = 'charging';
       game.power = 0;
+      game.chargeStartY = py;
+      game.chargeDir = 1;
+      game.chargeSource = source;
     }
   },
-  onRelease() {
-    if (game.mode === 'charging') {
-      const speed = THROW.minSpeed + game.power * (THROW.maxSpeed - THROW.minSpeed);
-      deliver(game.aimAngle, speed, spin(), weightName(speed));
+  onRelease(px, py, source) {
+    if (game.mode !== 'charging' || source !== game.chargeSource) return;
+    if (game.power < 0.04) {
+      // Barely pulled: cancel back to aiming instead of dribbling it out.
+      game.mode = 'aim';
+      game.power = 0;
+      return;
     }
+    const speed = powerSpeed();
+    deliver(game.aimAngle, speed, spin(), weightName(speed));
   },
   onKey(key) {
     if (key === 'q') game.spinIndex = Math.max(0, game.spinIndex - 1);
