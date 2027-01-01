@@ -2,7 +2,7 @@
 // the hammer. Kept apart from physics so the AI can score hypothetical
 // positions with the same code that scores real ends.
 
-import { SHEET, MATCH } from './config.js?v=23';
+import { SHEET, MATCH } from './config.js?v=24';
 
 export function distToTee(s) {
   return Math.hypot(s.x - SHEET.teeX, s.y - SHEET.teeY);
