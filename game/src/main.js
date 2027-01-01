@@ -3,15 +3,15 @@
 // Physics lives in physics.js, rules in rules.js, the AI skip in ai.js and
 // all drawing in render.js; this file is the match conductor.
 
-import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js?v=26';
-import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js?v=26';
-import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js?v=26';
-import { planShot, aiShouldSweep } from './ai.js?v=26';
-import { drawScene, toWorld, VIEW } from './render.js?v=26';
-import { Input } from './input.js?v=26';
-import { RinkAudio } from './audio.js?v=26';
+import { SHEET, TEAMS, THROW, MATCH, WEIGHT_ZONES } from './config.js?v=27';
+import { makeStone, stepPhysics, simulateThrow, anyMoving, speedOf, cloneStones } from './physics.js?v=27';
+import { removeOutOfPlay, scoreHouse, freeGuardFoul, nextHammer } from './rules.js?v=27';
+import { planShot, aiShouldSweep } from './ai.js?v=27';
+import { drawScene, toWorld, VIEW } from './render.js?v=27';
+import { Input } from './input.js?v=27';
+import { RinkAudio } from './audio.js?v=27';
 import { I18n } from './i18n.js';
-import { stageShot } from './shots.js?v=26';
+import { stageShot } from './shots.js?v=27';
 
 const canvas = document.getElementById('rink');
 const ctx = canvas.getContext('2d');

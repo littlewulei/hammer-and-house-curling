@@ -12,7 +12,7 @@ export const STRINGS = {
     club: 'Club', pro: 'Pro', champion: 'Champion',
     start: 'Start match', resume: 'Resume match', restart: 'Restart match',
     replayBtn: '↺ Replay', replaying: 'Replaying last shot…', noReplay: 'No shot to replay yet',
-    howTo: 'Aim with the mouse · Q/E set the turn · drag back like a slingshot — distance is weight, direction is aim — release to deliver · hold while it slides to sweep',
+    howTo: 'Aim with the mouse · Q/E set the turn · drag back like a slingshot — distance is weight, direction is aim — release to deliver · tap rapidly while it slides to sweep harder',
     end: 'END', hammer: 'HAMMER', score: 'SCORE',
     yourStone: 'Your stone', aiStone: 'AI is thinking…',
     aimHint: 'Drag back like a slingshot: farther = heavier, up/down aims, release to deliver',
