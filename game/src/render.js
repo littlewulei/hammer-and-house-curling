@@ -3,7 +3,7 @@
 // scoreboard in the sport's own spirit (ends across the top, hammer marked,
 // stones remaining as pips). Everything is drawn; there are no image files.
 
-import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=24';
+import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=25';
 
 export const VIEW = { w: 1280, h: 800, scale: 40, ox: 40, oy: 432 };
 
@@ -488,21 +488,11 @@ export function drawScene(g, view) {
   drawBanner(g, view.banner);
   g.restore();
   if (heat > 0.25) {
-    // Heat vignette and speed lines: full-blooded sweeping.
+    // Heat vignette: full-blooded sweeping.
     const grad = g.createRadialGradient(VIEW.w / 2, VIEW.h / 2, VIEW.h * 0.42, VIEW.w / 2, VIEW.h / 2, VIEW.h * 0.95);
     grad.addColorStop(0, 'rgba(232,69,44,0)');
     grad.addColorStop(1, `rgba(232,69,44,${0.34 * heat})`);
     g.fillStyle = grad;
     g.fillRect(0, 0, VIEW.w, VIEW.h);
-    g.strokeStyle = `rgba(255,210,62,${0.5 * heat})`;
-    g.lineWidth = 3;
-    for (let i = 0; i < 14; i++) {
-      const y = ((i * 173 + performance.now() / 3) % VIEW.h);
-      const len = 60 + heat * 140;
-      g.beginPath();
-      g.moveTo(VIEW.w - len, y);
-      g.lineTo(VIEW.w, y);
-      g.stroke();
-    }
   }
 }
