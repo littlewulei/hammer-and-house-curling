@@ -3,7 +3,7 @@
 // scoreboard in the sport's own spirit (ends across the top, hammer marked,
 // stones remaining as pips). Everything is drawn; there are no image files.
 
-import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=27';
+import { SHEET, TEAMS, WEIGHT_ZONES, THROW } from './config.js?v=28';
 
 export const VIEW = { w: 1280, h: 800, scale: 40, ox: 40, oy: 432 };
 

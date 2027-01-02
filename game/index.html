@@ -54,10 +54,6 @@
     color: #fff;
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
   }
-  #rage-wrap { display: none; flex-direction: column; align-items: center; gap: 8px; position: absolute; left: -44px; top: 8%; bottom: 8%; width: 36px; background: rgba(8,16,30,0.88); border: 2px solid rgba(255,140,90,0.6); border-radius: 12px; padding: 10px 6px; z-index: 5; }
-  #rage-wrap .rage-label { color: #ffb3a0; font-weight: 800; font-size: 12px; writing-mode: vertical-rl; letter-spacing: 2px; }
-  #rage-track { flex: 1; width: 16px; border-radius: 8px; background: rgba(255,255,255,0.14); overflow: hidden; display: flex; align-items: flex-end; }
-  #rage-fill { width: 100%; height: 0%; border-radius: 8px; background: linear-gradient(0deg, #3fae5a, #ffd23e 55%, #e8452c); transition: height 60ms linear; }
   .spin-btns { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
   .spin-btns .spin-label { color: #9fc3e8; font-size: 17px; font-weight: 700; }
   #menu, #pause {
@@ -112,7 +108,7 @@
 <div id="stage">
   <canvas id="rink" width="1280" height="800"></canvas>
   <button id="end-btn">Next end</button>
-  <div id="rage-wrap"><span class="rage-label">TAP!</span><div id="rage-track"><div id="rage-fill"></div></div></div>
+  
   <div id="pause" style="display:none">
     <div class="menu-card">
       <h1 id="pause-title">Paused</h1>
@@ -152,6 +148,6 @@
     <button id="spin-right" title="Out-turn (E)">↻</button>
   </div>
 </div>
-<script type="module" src="src/main.js?v=27"></script>
+<script type="module" src="src/main.js?v=28"></script>
 </body>
 </html>
